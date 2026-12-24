@@ -145,13 +145,12 @@ int bitInterleaverCols();                                  // Ib = 360
 // The normative tables, generated into cmmb_ldpc_tables.cpp and cmmb_txid_tables.cpp by
 // tools/dev/gen_cmmb_tables.py from the PDF of the standard.
 //
-// Annex C: COL_ORDER, the bit mapping vector of the codeword. Annex D: the parity-check matrix H,
-// six ones per row for the rate 1/2 code (4608 rows) and twelve for the rate 3/4 code (2304 rows).
-// Both have a column weight of three.
+// Annex C: COL_ORDER, the bit mapping vector of the codeword. Annex D: the first rows of the
+// parity-check matrix H, from which ldpcCheckRow() below makes all of them.
 extern const uint16_t kColOrderHalf[9216];
 extern const uint16_t kColOrderThreeQuarters[9216];
-extern const uint16_t kH1[4608][6];
-extern const uint16_t kH3q[2304][12];
+extern const uint16_t kFirstCheckRowsHalf[18][6];
+extern const uint16_t kFirstCheckRowsThreeQuarters[9][12];
 // Annex A: the transmitter identification sequences, packed most significant bit first.
 extern const uint64_t kTxIdTable8M[256][3];
 extern const uint64_t kTxIdTable2M[256];
@@ -173,6 +172,9 @@ int constellationSize(Modulation m);
 enum class LdpcRate { Half = 0, ThreeQuarters = 1 };
 constexpr int kLdpcLength = 9216;          // N of Table 3
 inline int ldpcInfoBits(LdpcRate r) { return r == LdpcRate::Half ? 4608 : 6912; }
+// Annex D, the parity-check matrix H: the columns of a row that hold a 1, in rising order. Six per row
+// for the rate 1/2 code (4608 rows), twelve for the rate 3/4 code (2304 rows); every column has three.
+const uint16_t* ldpcCheckRow(LdpcRate rate, int row);
 
 // ---------------------------------------------------------------------------------------------------
 // The RS codes of 5.1: RS(240,K) with K = 240, 224, 192 or 176, shortened from RS(255,M) with M = K+15,
