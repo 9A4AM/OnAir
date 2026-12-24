@@ -2459,6 +2459,7 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
         bool full = false;
         static std::vector<int> dirty;
         plt::WfView& v = a.wf.view;
+        v.steadyNoise = true;   // the noise keeps its colour when the window is resized or zoomed
         v.mode = (a.wfSoft && look && curLook(a).wfSmooth ? plt::WfView::Smooth : 0) | (a.wfLowPass ? plt::WfView::LowPass : 0);
         const int pxCols = std::max(1, std::min(texW - 1, (int)std::lround(psz.x * std::max(1.f, fbs.x))));
         bool changed;
