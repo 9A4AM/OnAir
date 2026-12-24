@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include "dect2/codec/codec_import.h"
+#include "dect2/common/str.h"
 #include "dect2/codec/optional_libs.h"
 #include <cctype>
 #include <cstdint>
@@ -15,8 +16,6 @@
 namespace dect2::codec {
 
 namespace {
-
-std::string lowerOf(std::string s) { for (char& c : s) c = (char)std::tolower((unsigned char)c); return s; }
 
 std::vector<std::string> splitComma(const std::string& s) {
     std::vector<std::string> v;
@@ -130,9 +129,9 @@ ElfDeps elfDeps(const unsigned char* d, size_t n) {
 }
 
 std::string desktopLinuxProblem(const ElfDeps& d, const std::string& codecName) {
-    bool glibc = lowerOf(d.interp).find("ld-linux") != std::string::npos || lowerOf(d.interp).find("ld-musl") != std::string::npos;
+    bool glibc = str::lower(d.interp).find("ld-linux") != std::string::npos || str::lower(d.interp).find("ld-musl") != std::string::npos;
     for (const std::string& raw : d.needed) {
-        const std::string n = lowerOf(raw);
+        const std::string n = str::lower(raw);
         if (n == "libc.so.6" || n == "libm.so.6" || n == "libpthread.so.0" || n == "libdl.so.2" || n == "librt.so.1" || n == "libgcc_s.so.1" ||
             n == "libstdc++.so.6" || n.rfind("ld-linux", 0) == 0 || n.rfind("libc.musl", 0) == 0) glibc = true;
     }
@@ -183,14 +182,14 @@ FileCheck checkCodecFile(const std::string& fileName, const std::string& path, b
 }
 
 int codecLoadRank(const std::string& fileName) {
-    const std::string n = lowerOf(fileName);
+    const std::string n = str::lower(fileName);
     if (n.find("avutil") != std::string::npos) return 0;      // everything else depends on it
     if (n.find("swresample") != std::string::npos) return 1;  // depends on libavutil only
     return 2;                                                 // libavcodec and the rest
 }
 
 std::vector<std::string> codecSiblingLibs(const std::string& fileName) {
-    const std::string n = lowerOf(fileName);
+    const std::string n = str::lower(fileName);
     if (n.find("swresample") != std::string::npos) return {"libavutil.so"};
     if (n.find("avcodec") != std::string::npos) return {"libavutil.so", "libswresample.so"};
     return {};
@@ -204,7 +203,7 @@ ImportCheck checkCodecName(const std::string& fileName) {
         if (c == '/' || c == '\\' || c == 0 || (unsigned char)c < 32) { r.problem = "the file name must be a plain name, without a folder"; return r; }
     }
     if (fileName == "." || fileName == ".." || fileName[0] == '.') { r.problem = "the file name must be a plain name, without a folder"; return r; }
-    const std::string low = lowerOf(fileName);
+    const std::string low = str::lower(fileName);
     if (!soSuffix(low)) { r.problem = "only .so libraries can be imported on Android"; return r; }
 
     for (const OptionalLib& o : optionalCodecDefs()) {

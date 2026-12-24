@@ -4,6 +4,7 @@
 // The MCP tools. Each one is a thin layer over the remote-control host (RemoteApiHost) and the engine's signal identifier; no tool touches the
 // file system, a shell, keys, credentials or settings, and the transmit tools exist only when Options::allowTx is on.
 #include "dect2/bandplan/bandplan.h"
+#include "dect2/common/str.h"
 #include "dect2/source/gain.h"
 #include "dect2/fm/rds_live.h"
 #include "dect2/channels/freq_db.h"
@@ -30,8 +31,6 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double nowS() { return std::chrono::duration<double>(Clock::now().time_since_epoch()).count(); }
 void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
-
-std::string lower(std::string s) { for (char& c : s) c = (char)tolower((unsigned char)c); return s; }
 
 // Why an installed codec plug-in is not in use, as a status word and a sentence without paths (the AI is not shown the user's folders).
 void codecNotLoadedReason(const std::string& id, std::string& status, std::string& reason) {
@@ -249,13 +248,13 @@ std::vector<ModeRow> modeRows(ToolCtx& c) {
     std::vector<std::pair<std::string, T>> byName;
     for (int s = 8; s < 400; s++) {
         const ModeTuning* mt = modeTuning(s);
-        if (mt && *mt->id) byName.push_back({lower(mt->name), {mt->id, mt->minMhz, mt->maxMhz, mt->defMhz}});
+        if (mt && *mt->id) byName.push_back({str::lower(mt->name), {mt->id, mt->minMhz, mt->maxMhz, mt->defMhz}});
     }
     int n = 0;
     const SubMode* sm = subModes(n);
     for (int i = 0; i < n; i++) {
         const ModeTuning* mt = modeTuning(sm[i].stdMode);
-        byName.push_back({lower(sm[i].name), {sm[i].id, mt ? mt->minMhz : 0, mt ? mt->maxMhz : 0, sm[i].defMhz}});
+        byName.push_back({str::lower(sm[i].name), {sm[i].id, mt ? mt->minMhz : 0, mt ? mt->maxMhz : 0, sm[i].defMhz}});
     }
     static const struct { int f; const char* id; const char* name; double mhz; } builtin[] = {
         {0, "dvb", "DVB-T / T2 (automatic)", 522}, {1, "t2", "DVB-T2", 522}, {2, "t", "DVB-T", 522}, {3, "atsc", "ATSC", 575}, {4, "dab", "DAB / DAB+", 225.648},
@@ -269,14 +268,14 @@ std::vector<ModeRow> modeRows(ToolCtx& c) {
             const Json* sv = e.get("sub");
             if (sv && sv->isStr()) r.sub = sv->str;
             r.defMhz = e.numOr("defaultMhz", 0);
-            const std::string ln = lower(r.name);
+            const std::string ln = str::lower(r.name);
             for (const auto& b : byName) if (b.first == ln) {
                 if (r.id.empty()) r.id = r.sub.empty() ? b.second.id : r.sub;
                 if (r.defMhz <= 0) r.defMhz = b.second.df;
                 r.minMhz = b.second.mn; r.maxMhz = b.second.mx;
                 break;
             }
-            if (r.id.empty()) for (const auto& b : builtin) if (b.f == r.family && lower(b.name) == ln) { r.id = b.id; if (r.defMhz <= 0) r.defMhz = b.mhz; }
+            if (r.id.empty()) for (const auto& b : builtin) if (b.f == r.family && str::lower(b.name) == ln) { r.id = b.id; if (r.defMhz <= 0) r.defMhz = b.mhz; }
             if (r.id.empty()) r.id = r.sub;
             rows.push_back(r);
         }
@@ -313,16 +312,16 @@ Json modeRowJson(const ModeRow& r) {
 
 // Finds a mode by number, id, sub id or name. Returns nullptr when not found; `ambiguous` lists the candidates when several fit.
 const ModeRow* findRow(const std::vector<ModeRow>& rows, const std::string& q0, std::vector<std::string>* ambiguous = nullptr) {
-    const std::string q = lower(q0);
+    const std::string q = str::lower(q0);
     if (q.empty()) return nullptr;
     char* e = nullptr;
     const long v = strtol(q.c_str(), &e, 10);
     if (e && *e == 0 && e != q.c_str()) for (const ModeRow& r : rows) if (r.family == v && r.sub.empty()) return &r;
-    for (const ModeRow& r : rows) if (lower(r.id) == q || (!r.sub.empty() && lower(r.sub) == q)) return &r;
-    for (const ModeRow& r : rows) if (lower(r.name) == q) return &r;
+    for (const ModeRow& r : rows) if (str::lower(r.id) == q || (!r.sub.empty() && str::lower(r.sub) == q)) return &r;
+    for (const ModeRow& r : rows) if (str::lower(r.name) == q) return &r;
     std::vector<const ModeRow*> hits;
-    for (const ModeRow& r : rows) if (lower(r.name).compare(0, q.size(), q) == 0 || lower(r.id).compare(0, q.size(), q) == 0) hits.push_back(&r);
-    if (hits.empty()) for (const ModeRow& r : rows) if (lower(r.name).find(q) != std::string::npos || lower(r.id).find(q) != std::string::npos) hits.push_back(&r);
+    for (const ModeRow& r : rows) if (str::lower(r.name).compare(0, q.size(), q) == 0 || str::lower(r.id).compare(0, q.size(), q) == 0) hits.push_back(&r);
+    if (hits.empty()) for (const ModeRow& r : rows) if (str::lower(r.name).find(q) != std::string::npos || str::lower(r.id).find(q) != std::string::npos) hits.push_back(&r);
     if (hits.size() == 1) return hits[0];
     if (hits.size() > 1 && ambiguous) for (size_t i = 0; i < hits.size() && i < 8; i++) ambiguous->push_back(hits[i]->name + " (" + hits[i]->id + ")");
     return nullptr;
@@ -768,14 +767,14 @@ std::vector<Tool> makeTools() {
         t.readOnly = true; t.idempotent = true;
         t.fn = [](ToolCtx& c, const Json& a) {
             const std::vector<ModeRow> rows = modeRows(c);
-            const std::string q = lower(a.strOr("query"));
+            const std::string q = str::lower(a.strOr("query"));
             const size_t lim = (size_t)std::max(1.0, std::min(200.0, a.numOr("limit", 40)));
             Json arr = Json::array();
             size_t total = 0;
             for (const ModeRow& r : rows) {
                 if (!q.empty()) {
                     bool all = true;
-                    const std::string hay = lower(r.name + " " + r.id + " " + r.sub);
+                    const std::string hay = str::lower(r.name + " " + r.id + " " + r.sub);
                     size_t p = 0;
                     while (p < q.size()) {
                         size_t e = q.find(' ', p);
@@ -956,10 +955,10 @@ std::vector<Tool> makeTools() {
                         const sigid::Candidate& cd = g.res.cands[i];
                         const ModeRow* r = nullptr;
                         for (const ModeRow& m : rows) {
-                            const std::string want = lower(cd.subId.empty() ? cd.modeId : cd.subId);
-                            if (!want.empty() && (lower(m.id) == want || (!m.sub.empty() && lower(m.sub) == want))) { r = &m; break; }
+                            const std::string want = str::lower(cd.subId.empty() ? cd.modeId : cd.subId);
+                            if (!want.empty() && (str::lower(m.id) == want || (!m.sub.empty() && str::lower(m.sub) == want))) { r = &m; break; }
                         }
-                        if (!r && !cd.modeId.empty()) for (const ModeRow& m : rows) if (lower(m.id) == lower(cd.modeId) && m.sub.empty()) { r = &m; break; }
+                        if (!r && !cd.modeId.empty()) for (const ModeRow& m : rows) if (str::lower(m.id) == str::lower(cd.modeId) && m.sub.empty()) { r = &m; break; }
                         if (!r) continue;
                         double sc = cd.confidence * 100 + (cd.verify == sigid::VerifyConfirmed ? 15 : 0) + std::min(20.0, g.snr) * 0.5 - (double)i * 5;
                         if (hint) { if (r == hint || (r->family == hint->family && (hint->sub.empty() || r->sub == hint->sub))) sc += 200; else continue; }
@@ -1451,17 +1450,12 @@ Json bandJson(const bandplan::Plan& p, const bandplan::Band& b, double hz) {
     return j;
 }
 
-std::string lowerAscii(std::string s) {
-    for (char& ch : s) ch = (char)std::tolower((unsigned char)ch);
-    return s;
-}
-
 // a built-in plan by id ("pl") or by country code ("PL", "uk")
 const bandplan::Plan* builtinPlan(const std::string& want) {
-    const std::string w = lowerAscii(want);
-    for (const bandplan::Plan& p : bandplan::builtinPlans()) if (lowerAscii(p.id) == w) return &p;
+    const std::string w = str::lower(want);
+    for (const bandplan::Plan& p : bandplan::builtinPlans()) if (str::lower(p.id) == w) return &p;
     for (const bandplan::Plan& p : bandplan::builtinPlans())
-        for (const std::string& cc : p.countries) if (lowerAscii(cc) == w) return &p;
+        for (const std::string& cc : p.countries) if (str::lower(cc) == w) return &p;
     return nullptr;
 }
 } // namespace
@@ -1475,7 +1469,7 @@ Json bandPlanAt(ToolCtx& c, double hz, const std::string& want) {
         id = reg.defaultFor(loc, loc);
         source = "system language";
     }
-    const bandplan::Plan* plan = id.empty() || lowerAscii(id) == "none" ? nullptr : builtinPlan(id);
+    const bandplan::Plan* plan = id.empty() || str::lower(id) == "none" ? nullptr : builtinPlan(id);
     Json o = Json::object();
     o.setNum("frequency_mhz", hz / 1e6);
     // the user's plan in full; the other plans of one ITU region with identical bands (one template shared by a region) folded into one entry with its plan ids
@@ -1524,7 +1518,7 @@ Json bandPlanAt(ToolCtx& c, double hz, const std::string& want) {
                              "not every allocation). other_plans says what other countries use it for; that does not apply here.");
     } else {
         o.set("bands", others);
-        std::string why = lowerAscii(id) == "none" ? "The user chose no band plan" : id.empty() ? "The user's band plan is not known" : "'" + id + "' is not a built-in band plan";
+        std::string why = str::lower(id) == "none" ? "The user chose no band plan" : id.empty() ? "The user's band plan is not known" : "'" + id + "' is not a built-in band plan";
         o.setStr("note", why + ", so these entries come from every country's plan. Plans of different ITU regions disagree (70 cm is 430-440 MHz in region 1, "
                        "420-450 MHz in region 2): use the entry for the user's country, or ask again with plan set to its code (e.g. \"de\", \"us\").");
     }

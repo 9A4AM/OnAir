@@ -4,6 +4,7 @@
 // Rig control for transmitting (see rig_control.h): error hints, finding the rig, audio pairing, the watched CAT link and the CAT HamRigIo.
 #include "dect2/source/rig_control.h"
 #include "dect2/common/diag.h"
+#include "dect2/common/str.h"
 #include "dect2/audio/audioout.h"
 #include <algorithm>
 #include <cctype>
@@ -15,7 +16,6 @@
 namespace dect2 {
 
 namespace {
-std::string lower(std::string s) { for (auto& c : s) c = (char)tolower((unsigned char)c); return s; }
 // lower case without spaces, dashes, underscores and dots: "IC-7300" "ic_7300" "IC 7300" are all "ic7300"
 std::string squash(const std::string& s) {
     std::string o;
@@ -37,7 +37,7 @@ const char* rigPttName(int t) {
 
 std::string hamlibErrorHint(const std::string& err) {
     if (err.empty()) return err;
-    const std::string e = lower(err);
+    const std::string e = str::lower(err);
     const char* hint = nullptr;
     if (has(e, "timed out") || has(e, "timeout"))
         hint = "The rig does not answer: check the USB cable, that the CAT baud rate matches the rig's menu (CI-V address too on an Icom), and that no "

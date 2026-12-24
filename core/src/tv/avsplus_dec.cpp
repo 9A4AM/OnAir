@@ -13,6 +13,7 @@
 #include <map>
 #include <set>
 #include "dect2/common/diag.h"
+#include "dect2/common/str.h"
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavutil/frame.h>
@@ -38,8 +39,6 @@ LibHandle openLib(const std::string& p) { return dlopen(p.c_str(), RTLD_NOW | RT
 void* symOf(LibHandle h, const char* n) { return dlsym(h, n); }
 void closeLib(LibHandle h) { dlclose(h); }
 #endif
-
-std::string lowerS(std::string s) { for (auto& c : s) c = (char)tolower((unsigned char)c); return s; }
 
 struct Lib {
     LibHandle codec = nullptr, util = nullptr;
@@ -123,7 +122,7 @@ std::vector<std::string> candidates(const std::string& dir, const char* stem) {
         else if (n.compare(0, b.size(), b) == 0) at = b.size();
         if (at == std::string::npos || at >= n.size() || (n[at] != '.' && n[at] != '-')) continue;
 #if defined(_WIN32)
-        if (lowerS(n).rfind(".dll") != n.size() - 4) continue;
+        if (str::lower(n).rfind(".dll") != n.size() - 4) continue;
 #else
         if (n.find(".dylib") == std::string::npos && n.find(".so") == std::string::npos) continue;
 #endif

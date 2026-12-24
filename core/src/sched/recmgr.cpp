@@ -6,6 +6,7 @@
 #include "dect2/common/diag.h"
 #include "dect2/automation/json_mini.h"
 #include "dect2/common/u8file.h"
+#include "dect2/common/str.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -17,10 +18,9 @@ namespace fs = std::filesystem;
 namespace js = dect2::automation::json;
 
 namespace {
-std::string lower(std::string s) { for (char& c : s) c = (char)tolower((unsigned char)c); return s; }
 bool endsWith(const std::string& s, const std::string& e) { return s.size() >= e.size() && s.compare(s.size() - e.size(), e.size(), e) == 0; }
 std::string ext(const std::string& p) {
-    const std::string n = lower(fs::path(u8file(p)).filename().string());
+    const std::string n = str::lower(fs::path(u8file(p)).filename().string());
     if (endsWith(n, ".sigmf-meta")) return ".sigmf-meta";
     if (endsWith(n, ".sigmf-data")) return ".sigmf-data";
     const size_t d = n.rfind('.');
@@ -82,7 +82,7 @@ Kind classify(const std::string& path) {
 
 bool Entry::isProtected() const {
     if (favourite) return true;
-    for (const std::string& t : tags) { const std::string l = lower(t); if (l == "favourite" || l == "favorite" || l == "keep") return true; }
+    for (const std::string& t : tags) { const std::string l = str::lower(t); if (l == "favourite" || l == "favorite" || l == "keep") return true; }
     return false;
 }
 
@@ -142,7 +142,7 @@ std::string relKey(const std::string& root, const std::string& path) {
 }
 
 static double rateFromName(const std::string& name) {
-    const std::string n = lower(name);
+    const std::string n = str::lower(name);
     for (size_t i = 0; i < n.size(); i++) {
         if (!isdigit((unsigned char)n[i])) continue;
         size_t j = i;
@@ -238,7 +238,7 @@ bool parseQty(const std::string& t, double& v, char& what) {   // "100MB" bytes,
     char* e = nullptr;
     v = strtod(t.c_str(), &e);
     if (e == t.c_str()) return false;
-    const std::string u = lower(e);
+    const std::string u = str::lower(e);
     if (u == "kb") { v *= 1e3; what = 'b'; } else if (u == "mb") { v *= 1e6; what = 'b'; } else if (u == "gb") { v *= 1e9; what = 'b'; }
     else if (u == "s") what = 't'; else if (u == "min" || u == "m") { v *= 60; what = 't'; } else if (u == "h") { v *= 3600; what = 't'; }
     else return false;
@@ -248,23 +248,23 @@ bool parseQty(const std::string& t, double& v, char& what) {   // "100MB" bytes,
 
 bool matches(const Entry& e, const std::string& query) {
     size_t i = 0;
-    const std::string hay = lower(e.name + " " + e.mode + " " + e.notes + " " + e.folder);
+    const std::string hay = str::lower(e.name + " " + e.mode + " " + e.notes + " " + e.folder);
     while (i < query.size()) {
         while (i < query.size() && isspace((unsigned char)query[i])) i++;
         size_t j = i;
         while (j < query.size() && !isspace((unsigned char)query[j])) j++;
         if (j == i) break;
-        const std::string w = lower(query.substr(i, j - i));
+        const std::string w = str::lower(query.substr(i, j - i));
         i = j;
         if (w == "fav") { if (!e.isProtected()) return false; continue; }
         if (w.rfind("tag:", 0) == 0) {
             bool ok = false;
-            for (const std::string& t : e.tags) if (lower(t) == w.substr(4)) ok = true;
+            for (const std::string& t : e.tags) if (str::lower(t) == w.substr(4)) ok = true;
             if (!ok) return false;
             continue;
         }
-        if (w.rfind("kind:", 0) == 0) { if (lower(kindName(e.kind)) != w.substr(5)) return false; continue; }
-        if (w.rfind("mode:", 0) == 0) { if (lower(e.mode).find(w.substr(5)) == std::string::npos) return false; continue; }
+        if (w.rfind("kind:", 0) == 0) { if (str::lower(kindName(e.kind)) != w.substr(5)) return false; continue; }
+        if (w.rfind("mode:", 0) == 0) { if (str::lower(e.mode).find(w.substr(5)) == std::string::npos) return false; continue; }
         if ((w[0] == '>' || w[0] == '<') && w.size() > 1) {
             double v; char what;
             if (parseQty(w.substr(1), v, what)) {
@@ -274,7 +274,7 @@ bool matches(const Entry& e, const std::string& query) {
             }
         }
         bool inTag = false;
-        for (const std::string& t : e.tags) if (lower(t).find(w) != std::string::npos) inTag = true;
+        for (const std::string& t : e.tags) if (str::lower(t).find(w) != std::string::npos) inTag = true;
         if (!inTag && hay.find(w) == std::string::npos) return false;
     }
     return true;
@@ -283,9 +283,9 @@ bool matches(const Entry& e, const std::string& query) {
 void sortEntries(std::vector<Entry>& v, Column c, bool asc) {
     auto key = [c](const Entry& a, const Entry& b) {   // a before b when "less"
         switch (c) {
-        case Column::Name: return lower(a.name) < lower(b.name);
+        case Column::Name: return str::lower(a.name) < str::lower(b.name);
         case Column::Date: return a.mtime < b.mtime;
-        case Column::Mode: return lower(a.mode) < lower(b.mode);
+        case Column::Mode: return str::lower(a.mode) < str::lower(b.mode);
         case Column::Frequency: return a.freqHz < b.freqHz;
         case Column::Length: return a.seconds < b.seconds;
         case Column::Size: return a.bytes < b.bytes;

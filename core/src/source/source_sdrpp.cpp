@@ -19,6 +19,7 @@
 // the server's own settings: SDR++ keeps it after OnAir disconnects.
 #include "../net/tcp_client.h"
 #include "dect2/common/diag.h"
+#include "dect2/common/str.h"
 #include "native_common.h"
 #include "dect2/net/netradio.h"
 #include "dect2/net/net_proto.h"
@@ -60,7 +61,6 @@ uint16_t le16(const unsigned char* p) { return (uint16_t)(p[0] | p[1] << 8); }
 float lef32(const unsigned char* p) { float f; uint32_t u = le32(p); memcpy(&f, &u, 4); return f; }
 double lef64(const unsigned char* p) { uint64_t u = 0; for (int k = 7; k >= 0; k--) u = u << 8 | p[k]; double d; memcpy(&d, &u, 8); return d; }
 
-std::string lower(std::string s) { for (char& c : s) c = (char)tolower((unsigned char)c); return s; }
 std::string hiddenPart(const std::string& id) { const size_t p = id.find("##"); return p == std::string::npos ? std::string() : id.substr(p + 2); }
 std::string visiblePart(const std::string& id) { return id.substr(0, id.find("##")); }
 std::string labelFromId(const std::string& id) { return netp::sdrppLabelFromId(id); }
@@ -94,7 +94,7 @@ int sdrppRateCombo(const std::vector<SdrppWidget>& ui) {
         const bool allRates = std::all_of(w.items.begin(), w.items.end(), [](const std::string& s) { return netp::sdrppRateText(s) > 0; });
         if (!allRates) continue;
         const unsigned words = netp::sdrppIdFlags(w.id);
-        const std::string h = lower(hiddenPart(w.id));
+        const std::string h = str::lower(hiddenPart(w.id));
         if ((words & netp::kWordSr) || h.find("samplerate") != std::string::npos || h.find("sample_rate") != std::string::npos || h.find("_sr") != std::string::npos) return (int)k;
         if (fallback < 0 && !(words & netp::kWordBw) && h.find("bandwidth") == std::string::npos && h.find("_bw") == std::string::npos) fallback = (int)k;
     }
@@ -111,9 +111,9 @@ SdrppGainPlan sdrppGainPlan(const std::vector<SdrppWidget>& ui) {
         if (w.kind != SdrppWidget::SliderInt && w.kind != SdrppWidget::SliderFloat) continue;
         if (w.minV == w.maxV) continue;
         const unsigned words = netp::sdrppIdFlags(w.id);
-        const std::string h = lower(hiddenPart(w.id));
+        const std::string h = str::lower(hiddenPart(w.id));
         const bool stage = (words & (netp::kWordLna | netp::kWordVga | netp::kWordMix | netp::kWordMixer | netp::kWordIf)) != 0;
-        const bool gain = h.find("gain") != std::string::npos || lower(w.label).find("gain") != std::string::npos;
+        const bool gain = h.find("gain") != std::string::npos || str::lower(w.label).find("gain") != std::string::npos;
         if (stage) { stages.push_back((int)k); continue; }
         if (!gain) continue;
         const int score = (words & netp::kWordLin) ? 4 : (words & netp::kWordSens) ? 3 : 2;

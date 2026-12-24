@@ -34,8 +34,6 @@ int idx(const char* alpha, char c) {
 uint64_t getBits(const uint8_t* b, int pos, int n) { return bits::getMsb(b, (size_t)pos, n); }
 void setBits(uint8_t* b, int pos, int n, uint64_t v) { bits::putMsb(b, (size_t)pos, v, n); }
 
-std::string trim(const std::string& s) { return dect2::str::trimChars(s, " "); }
-
 std::vector<std::string> split(const std::string& s) {
     std::vector<std::string> out;
     std::istringstream is(s);
@@ -117,7 +115,7 @@ std::string unpack28(uint32_t n, const CallHash* hash) {
             uint32_t m = n - 1003;
             char c[5] = {};
             for (int k = 3; k >= 0; k--) { c[k] = kA4[m % 27]; m /= 27; }
-            const std::string s = trim(c);
+            const std::string s = str::trimChars(c, " ");
             if (s.empty()) return "";
             return "CQ " + s;
         }
@@ -134,7 +132,7 @@ std::string unpack28(uint32_t n, const CallHash* hash) {
     c[1] = kA2[n % 36]; n /= 36;
     if (n >= 37) return "";
     c[0] = kA1[n];
-    std::string s = trim(c);
+    std::string s = str::trimChars(c, " ");
     if (s.size() >= 4 && s.compare(0, 3, "3D0") == 0) s = "3DA0" + s.substr(3);
     else if (s.size() >= 2 && s[0] == 'Q' && isalpha((unsigned char)s[1])) s = "3X" + s.substr(1);
     if (s.empty() || s.find(' ') != std::string::npos) return "";
@@ -447,7 +445,7 @@ std::string unpack77(const uint8_t* b, CallHash* hash) {
         Big v = bitsToBig(b);
         char c[14] = {};
         for (int k = 12; k >= 0; k--) c[k] = kA42[v.divMod(42)];
-        const std::string s = trim(c);
+        const std::string s = str::trimChars(c, " ");
         return s;
     }
     if (i3 == 0 && n3 == 1) {
@@ -500,7 +498,7 @@ std::string unpack77(const uint8_t* b, CallHash* hash) {
         const int iflip = b[70], nrpt = (int)getBits(b, 71, 2), icq = b[73];
         char c[12] = {};
         for (int k = 10; k >= 0; k--) { c[k] = kA38[n58 % 38]; n58 /= 38; }
-        const std::string plain = trim(c);
+        const std::string plain = str::trimChars(c, " ");
         if (plain.empty()) return "";
         if (hash) hash->add(plain);
         if (icq) return "CQ " + plain;

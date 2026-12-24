@@ -5,6 +5,7 @@
 #include "dect2/esubghz/esubghz_rx.h"
 #include "dect2/esubghz/esubghz_tel.h"
 #include "dect2/common/mathconst.h"
+#include "dect2/common/str.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -25,13 +26,6 @@ constexpr size_t kMinPreambleBits = 8;  // alternating bits right before the syn
 
 int64_t wallNow() {
     return (int64_t)std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-}
-
-std::string hexOf(const uint8_t* p, size_t n) {
-    static const char* d = "0123456789ABCDEF";
-    std::string s;
-    for (size_t i = 0; i < n; i++) { if (i) s += ' '; s += d[p[i] >> 4]; s += d[p[i] & 15]; }
-    return s;
 }
 
 struct Found {
@@ -194,7 +188,7 @@ struct EsubghzReceiver::Impl {
         for (const Found& f : found) {
             EsgPacket pk;
             pk.wallTime = wallNow(); pk.sec = t; pk.len = (int)f.payload.size(); pk.crcOk = f.crcOk; pk.inverted = f.inverted;
-            pk.levelDb = levelDb; pk.snrDb = snr; pk.cfoHz = cfo; pk.hex = hexOf(f.payload.data(), f.payload.size());
+            pk.levelDb = levelDb; pk.snrDb = snr; pk.cfoHz = cfo; pk.hex = str::toHex(f.payload.data(), f.payload.size(), true, ' ');
             packets.push_front(pk);
             if (packets.size() > kEsgPacketMax) packets.pop_back();
             if (!f.crcOk) { bad++; continue; }
@@ -217,7 +211,7 @@ struct EsubghzReceiver::Impl {
         const esubghz::Message m = esubghz::decodeMessage(key.on ? &key : nullptr, pending.data(), pending.size());
         EsgChatLine c;
         c.wallTime = wallNow(); c.sec = now(); c.dir = 0;
-        c.hex = hexOf(pending.data(), pending.size());
+        c.hex = str::toHex(pending.data(), pending.size(), true, ' ');
         c.packets = pendingPackets; c.levelDb = pendLevel; c.snrDb = pendSnr; c.cfoHz = pendCfo;
         if (m.ok && m.encrypted) {
             c.runId = m.runId; c.counter = m.counter;

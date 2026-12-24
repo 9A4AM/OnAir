@@ -12,6 +12,7 @@
 // accepted when it stays in the panorama, no RF gain existing (TCI has none for the receiver: only the AGC, which stays the server's).
 #include "../net/tcp_client.h"
 #include "dect2/common/diag.h"
+#include "dect2/common/str.h"
 #include "../net/ws_client.h"
 #include "native_common.h"
 #include "dect2/net/netradio.h"
@@ -32,15 +33,6 @@ constexpr size_t kMaxMessage = 1u << 20;
 constexpr const char* kPath = "/";   // ASSUMED: the spec names no path
 constexpr size_t kHeader = 64;
 const double kRates[] = {48000, 96000, 192000, 384000};
-
-std::string lowerStr(std::string s) { for (auto& c : s) c = (char)tolower((unsigned char)c); return s; }
-
-std::string trimStr(const std::string& s) {
-    size_t b = 0, e = s.size();
-    while (b < e && (s[b] == ' ' || s[b] == '\r' || s[b] == '\n' || s[b] == '\t')) b++;
-    while (e > b && (s[e - 1] == ' ' || s[e - 1] == '\r' || s[e - 1] == '\n' || s[e - 1] == '\t')) e--;
-    return s.substr(b, e - b);
-}
 
 bool splitHostPort(const std::string& a, std::string& host, int& port) {
     const size_t c = a.rfind(':');
@@ -78,7 +70,7 @@ void absorb(const Cmds& cs, TciInfo& i) {
         else if (n == "protocol" && !a.empty()) { i.program = a[0]; i.version = a.size() > 1 ? a[1] : ""; i.haveProto = true; }
         else if (n == "vfo_limits" && a.size() >= 2) { i.vfoLo = atof(a[0].c_str()); i.vfoHi = atof(a[1].c_str()); }
         else if (n == "trx_count" && !a.empty()) i.trx = std::min(8, std::max(1, atoi(a[0].c_str())));
-        else if (n == "receive_only" && !a.empty()) i.receiveOnly = lowerStr(a[0]) == "true";
+        else if (n == "receive_only" && !a.empty()) i.receiveOnly = str::lower(a[0]) == "true";
         else if (n == "stop") i.stopped = true;
         else if (n == "start") i.stopped = false;
         else if (n == "iq_samplerate" && !a.empty()) { const double r = atof(a[0].c_str()); if (r > 0 && r < 1e8) i.iqRate = r; }
@@ -139,18 +131,18 @@ bool tciParseCommands(const std::string& text, Cmds& out) {
     for (;;) {
         const size_t e = text.find(';', p);
         if (e == std::string::npos) break;
-        const std::string c = trimStr(text.substr(p, e - p));
+        const std::string c = str::trimChars(text.substr(p, e - p), " \t\r\n");
         p = e + 1;
         if (c.empty()) continue;
         const size_t col = c.find(':');
-        std::string name = lowerStr(col == std::string::npos ? c : c.substr(0, col));
+        std::string name = str::lower(col == std::string::npos ? c : c.substr(0, col));
         std::vector<std::string> args;
         if (col != std::string::npos) {
             size_t q = col + 1;
             for (;;) {
                 size_t k = c.find(',', q);
                 if (k == std::string::npos) k = c.size();
-                args.push_back(trimStr(c.substr(q, k - q)));
+                args.push_back(str::trimChars(c.substr(q, k - q), " \t\r\n"));
                 if (k >= c.size()) break;
                 q = k + 1;
             }

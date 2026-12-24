@@ -3,6 +3,7 @@
 
 // LAN swarm control channel. See dect2/net/swarm_ctl.h for the wire format and the rules.
 #include "dect2/net/swarm_ctl.h"
+#include "dect2/common/str.h"
 #include "dect2/mesh/mesh_crypto.h"
 #include "dect2/net/swarm_net.h"
 #include "tcp_client.h"
@@ -32,12 +33,6 @@ bool ctEq(const uint8_t* a, const uint8_t* b, size_t n) {
 }
 void putBe64(uint8_t* p, uint64_t v) { for (int i = 7; i >= 0; i--) { p[i] = (uint8_t)v; v >>= 8; } }
 uint64_t getBe64(const uint8_t* p) { uint64_t v = 0; for (int i = 0; i < 8; i++) v = (v << 8) | p[i]; return v; }
-std::string hex(const uint8_t* p, size_t n) {
-    static const char* h = "0123456789abcdef";
-    std::string s;
-    for (size_t i = 0; i < n; i++) { s.push_back(h[p[i] >> 4]); s.push_back(h[p[i] & 15]); }
-    return s;
-}
 bool isHex(const std::string& s, size_t n) {
     if (s.size() != n) return false;
     for (char c : s) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
@@ -510,7 +505,7 @@ struct SwarmCtlServer::Impl {
         { std::lock_guard<std::mutex> g(mu); if (!book.findByKeyId(w[2], token, &label)) { st.rejected++; const char* r = "OACTL1 ERR unknown\n"; sockSendAll(s, r, strlen(r)); return; } }
         uint8_t nsb[16];
         systemRandom()(nsb, 16);
-        std::string ns = hex(nsb, 16);
+        std::string ns = str::toHex(nsb, 16, false);
         std::string chal = "OACTL1 CHAL " + ns + "\n";
         if (!sockSendAll(s, chal.data(), chal.size())) return;
         ControlSession sess(token, w[3], ns, false);
@@ -649,7 +644,7 @@ bool SwarmClient::connect(const std::string& host, int port, const std::string& 
     sockRecvTimeout(s, 5000);
     uint8_t ncb[16];
     systemRandom()(ncb, 16);
-    std::string nc = hex(ncb, 16);
+    std::string nc = str::toHex(ncb, 16, false);
     std::string hello = "OACTL1 HELLO " + keyIdOf(token) + " " + nc + "\n", chal;
     if (!sockSendAll(s, hello.data(), hello.size()) || !readLine(s, chal, 100)) { err = "no answer from the node"; sockClose(s); return false; }
     if (chal.compare(0, 12, "OACTL1 CHAL ") != 0) { err = "the node does not know this pairing (pair again)"; sockClose(s); return false; }

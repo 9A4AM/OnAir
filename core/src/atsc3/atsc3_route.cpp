@@ -193,8 +193,6 @@ void RouteReceiver::push(const LctPacket& p, std::vector<RouteObject>& done) {
 
 namespace {
 
-std::string lower(std::string s) { return dect2::str::lower(std::move(s)); }
-std::string trim(const std::string& s) { return dect2::str::trimChars(s, " \t\r\n"); }
 
 void parseHeaders(const std::string& block, std::map<std::string, std::string>& h) {
     size_t pos = 0;
@@ -203,10 +201,10 @@ void parseHeaders(const std::string& block, std::map<std::string, std::string>& 
         size_t e = block.find('\n', pos);
         std::string line = block.substr(pos, e == std::string::npos ? std::string::npos : e - pos);
         if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (!line.empty() && (line[0] == ' ' || line[0] == '\t') && !cur.empty()) h[cur] += " " + trim(line);
+        if (!line.empty() && (line[0] == ' ' || line[0] == '\t') && !cur.empty()) h[cur] += " " + str::trimChars(line, " \t\r\n");
         else {
             size_t c = line.find(':');
-            if (c != std::string::npos) { cur = lower(trim(line.substr(0, c))); h[cur] = trim(line.substr(c + 1)); }
+            if (c != std::string::npos) { cur = str::lower(str::trimChars(line.substr(0, c), " \t\r\n")); h[cur] = str::trimChars(line.substr(c + 1), " \t\r\n"); }
         }
         if (e == std::string::npos) break;
         pos = e + 1;
@@ -228,17 +226,17 @@ std::vector<MimePart> parseMultipart(const std::vector<uint8_t>& doc) {
     if (s.compare(0, 2, "--") == 0) {   // no header block: the document starts with its first delimiter line
         size_t le = s.find('\n');
         if (le == std::string::npos) return parts;
-        boundary = trim(s.substr(2, le - 2));
+        boundary = str::trimChars(s.substr(2, le - 2), " \t\r\n");
         from = 0;
     } else {
         parseHeaders(s.substr(0, hend), top);
         auto ct = top.find("content-type");
-        if (ct == top.end() || lower(ct->second).find("multipart/") != 0) return parts;
-        size_t bp = lower(ct->second).find("boundary=");
+        if (ct == top.end() || str::lower(ct->second).find("multipart/") != 0) return parts;
+        size_t bp = str::lower(ct->second).find("boundary=");
         if (bp == std::string::npos) return parts;
-        boundary = trim(ct->second.substr(bp + 9));
+        boundary = str::trimChars(ct->second.substr(bp + 9), " \t\r\n");
         if (!boundary.empty() && boundary[0] == '"') { size_t q = boundary.find('"', 1); boundary = boundary.substr(1, q == std::string::npos ? std::string::npos : q - 1); }
-        else { size_t q = boundary.find(';'); if (q != std::string::npos) boundary = trim(boundary.substr(0, q)); }
+        else { size_t q = boundary.find(';'); if (q != std::string::npos) boundary = str::trimChars(boundary.substr(0, q), " \t\r\n"); }
     }
     if (boundary.empty()) return parts;
     const std::string delim = "--" + boundary;
@@ -349,9 +347,9 @@ void slsDocuments(std::vector<uint8_t> data, int depth, std::vector<std::string>
     auto parts = parseMultipart(data);
     if (parts.empty()) { docs.emplace_back(data.begin(), data.end()); return; }
     for (auto& p : parts) {
-        const std::string ct = p.headers.count("content-type") ? lower(p.headers["content-type"]) : "";
+        const std::string ct = p.headers.count("content-type") ? str::lower(p.headers["content-type"]) : "";
         std::vector<uint8_t> body = std::move(p.body);
-        const bool gz = (p.headers.count("content-encoding") && lower(p.headers["content-encoding"]).find("gzip") != std::string::npos) || isGzip(body);
+        const bool gz = (p.headers.count("content-encoding") && str::lower(p.headers["content-encoding"]).find("gzip") != std::string::npos) || isGzip(body);
         if (gz) { std::vector<uint8_t> plain; if (gunzip(body.data(), body.size(), plain)) body.swap(plain); }
         if (ct.compare(0, 10, "multipart/") == 0) {   // a package inside (the signed content of multipart/signed): give it its header back
             const std::string h = "Content-Type: " + p.headers["content-type"] + "\r\n\r\n";

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include "dect2/net/aprs_gate.h"
+#include "dect2/common/str.h"
 #include "dect2/net/feeds.h"
 #include <algorithm>
 #include <cctype>
@@ -70,8 +71,6 @@ std::string AprsGate::summary() const {
     return b;
 }
 
-static std::string up(std::string s) { for (char& c : s) c = (char)toupper((unsigned char)c); return s; }
-
 AprsGateVerdict AprsGate::decide(const std::string& from, const std::string& to, const std::string& path, const std::string& info, const std::string& myCall,
                                  bool uiF0, double now, std::string* line) {
     std::lock_guard<std::mutex> lk(mu_);
@@ -86,7 +85,7 @@ AprsGateVerdict AprsGate::decide(const std::string& from, const std::string& to,
     };
     if (line) line->clear();
     if (myCall.empty()) return fin(AprsGateVerdict::NoCall);
-    const std::string me = up(myCall);
+    const std::string me = str::upper(myCall);
     if (!aprsValidCallsign(me)) return fin(AprsGateVerdict::BadCall);
     if (!uiF0) return fin(AprsGateVerdict::NotUi);
     if (info.find('\0') != std::string::npos) return fin(AprsGateVerdict::BadChars);
@@ -96,7 +95,7 @@ AprsGateVerdict AprsGate::decide(const std::string& from, const std::string& to,
     if (body.empty()) return fin(AprsGateVerdict::Empty);
     if (body[0] == '}') return fin(AprsGateVerdict::ThirdParty);
     if (body[0] == '?') return fin(AprsGateVerdict::Query);
-    const std::string src = up(from);
+    const std::string src = str::upper(from);
     if (!aprsValidCallsign(src)) return fin(AprsGateVerdict::BadSource);
     if (src == me) return fin(AprsGateVerdict::OwnPacket);
     // the path: a q construct or NOGATE and friends keep it off the Internet; our own call in it means it already went through us
@@ -105,7 +104,7 @@ AprsGateVerdict AprsGate::decide(const std::string& from, const std::string& to,
         while (!path.empty() && s <= path.size()) {
             size_t e = path.find(',', s);
             if (e == std::string::npos) e = path.size();
-            std::string tok = up(path.substr(s, e - s));
+            std::string tok = str::upper(path.substr(s, e - s));
             if (!tok.empty() && tok.back() == '*') tok.pop_back();
             if (tok == "TCPIP" || tok == "TCPXX" || tok == "NOGATE" || tok == "RFONLY" || tok.rfind("TCPIP", 0) == 0) return fin(AprsGateVerdict::NoGatePath);
             if (tok.size() == 3 && tok[0] == 'Q' && tok[1] == 'A') return fin(AprsGateVerdict::FromInternet);
@@ -118,7 +117,7 @@ AprsGateVerdict AprsGate::decide(const std::string& from, const std::string& to,
     if (l.empty()) return fin(AprsGateVerdict::NotUi);
     if (l.size() > 512) return fin(AprsGateVerdict::TooLong);
     // the same packet heard again (a digipeater repeating it, or two receivers): once per window
-    const std::string key = src + ">" + up(to) + ":" + body;
+    const std::string key = src + ">" + str::upper(to) + ":" + body;
     if (now - lastPrune_ > 30) {
         lastPrune_ = now;
         for (auto it = seen_.begin(); it != seen_.end();) { if (now - it->second > std::max(1, cfg_.dedupSec) || now < it->second) it = seen_.erase(it); else ++it; }

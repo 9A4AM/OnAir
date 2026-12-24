@@ -29,8 +29,7 @@
 namespace dect2 {
 namespace {
 
-std::string lower(std::string x) { return dect2::str::lower(std::move(x)); }
-bool endsWith(const std::string& s, const char* e) { size_t n = strlen(e); return s.size() >= n && lower(s.substr(s.size() - n)) == e; }
+bool endsWith(const std::string& s, const char* e) { size_t n = strlen(e); return s.size() >= n && str::lower(s.substr(s.size() - n)) == e; }
 std::filesystem::path fsPath(const std::string& p) { return dect2::u8file(p); }
 
 bool readAll(const std::string& path, std::string& out) {
