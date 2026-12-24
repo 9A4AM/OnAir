@@ -899,7 +899,6 @@ void FmReceiver::setTone(int bassDb, int trebleDb, bool warm) {
     p_->toneTreble = std::max(-6, std::min(6, trebleDb));
     p_->toneWarm = warm;
 }
-void FmReceiver::setMono(bool on) { p_->forceMono = on; p_->stereoMode = on ? 1 : 0; }
 void FmReceiver::setStereoMode(int mode) { const int m = mode >= 0 && mode <= 2 ? mode : 0; p_->stereoMode = m; p_->forceMono = m == 1; }
 void FmReceiver::setAudioBandwidth(int hz) { p_->audioBwHz = hz <= 0 || hz >= 15000 ? 0 : std::max(2000, hz); }
 void FmReceiver::setSquelch(float snrDb) { p_->squelchDb = std::max(0.f, std::min(60.f, snrDb)); }
@@ -913,7 +912,6 @@ void FmReceiver::setChannelWidth(double hz) {
 }
 double FmReceiver::channelWidth() const { return 2 * p_->chanWant.load(); }
 void FmReceiver::setSilent(bool s) { p_->silent = s; }
-void FmReceiver::setRdsCorrection(int level) { p_->rds.setCorrection(level >= 1, level >= 2); }
 void FmReceiver::setRdsGroupTap(std::function<void(const uint16_t blocks[4], const uint8_t err[4])> cb) { p_->rds.setGroupTap(std::move(cb)); }
 void FmReceiver::setScaListen(int ch) { p_->subs.setScaListen(ch); }
 void FmReceiver::setAudioTap(std::function<void(const float*, const float*, size_t)> cb) { p_->tap = std::move(cb); }

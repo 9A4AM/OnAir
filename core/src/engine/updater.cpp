@@ -771,8 +771,6 @@ void Updater::loadResult() {
     st_.lastResult = r;
 }
 
-void Updater::dismissResult() { std::lock_guard<std::mutex> lk(mu_); st_.lastResult = UpdateResult(); }
-
 void Updater::check(bool pre) {
     {
         std::lock_guard<std::mutex> lk(mu_);

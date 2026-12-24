@@ -116,7 +116,6 @@ std::string txAuditLine(const TxAuditEntry& e) {
 }
 
 void txAuditSetFile(const std::string& path) { std::lock_guard<std::mutex> l(gAuditMu); gAuditFile = path; }
-std::string txAuditFile() { std::lock_guard<std::mutex> l(gAuditMu); return gAuditFile; }
 
 void txAuditAdd(const TxAuditEntry& in) {
     TxAuditEntry e = in;

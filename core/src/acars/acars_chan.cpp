@@ -81,7 +81,6 @@ void AcarsChannelRx::reset() {
     audioCount_ = 0;
     pending_.clear();
     blocks_.clear();
-    bits_.clear();
 }
 
 float AcarsChannelRx::carrierDb() const { return 20.f * std::log10(std::max(carrier_, 1e-6f)); }
@@ -193,7 +192,6 @@ void AcarsChannelRx::demod(Inst& d) {
 void AcarsChannelRx::putBit(Inst& d, bool bit) {
     d.outbits >>= 1;
     if (bit) d.outbits |= 0x80;
-    if (rec_ && &d == &inst_[0]) bits_.push_back(bit ? 1 : 0);
     if (--d.nbits <= 0) byteReady(d);
 }
 

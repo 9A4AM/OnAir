@@ -177,19 +177,6 @@ ObserverVelocity observerVelocity(const Eq& src, double jd, double lat, double l
     return o;
 }
 
-// -------------------------------------------------------------------------------------------------------------------- pointing
-const char* bodyName(Body b) {
-    switch (b) {
-    case Body::Galactic: return "Galactic position";
-    case Body::Sun: return "Sun";
-    case Body::Moon: return "Moon";
-    case Body::CasA: return "Cassiopeia A";
-    case Body::CygA: return "Cygnus A";
-    case Body::SgrA: return "Sagittarius A*";
-    default: return "Custom (RA / Dec)";
-    }
-}
-
 Eq bodyPosition(Body b, double jd, const Eq& target, double* dist) {
     if (dist) *dist = 0;
     switch (b) {

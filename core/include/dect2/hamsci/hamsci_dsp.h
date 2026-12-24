@@ -81,7 +81,6 @@ struct Jt6mBlock {
     std::string averaged;      // the folded message, one period from an unknown start ('_' where unclear)
 };
 int jt6mCharIndex(char c);                                  // -1 when the character is not in the set
-char jt6mChar(int i);
 double jt6mToneHz(int n);                                   // -1 = sync, 0 .. 42 data
 std::string jt6mMessage(const std::string& msg);            // what is sent: upper case, one trailing space, even length
 std::vector<float> jt6mGenerate(const std::string& msg, double fs, double seconds, double offsetHz = 0, double amp = 0.5, double startSec = 0,
@@ -181,8 +180,6 @@ private:
 // Throb1 / 2 / 4 (9 tones, one or two tones per symbol, 45 characters with a shift symbol) and ThrobX1 / 2 / 4 (11 tones, 55 symbols, idle and space alternate).
 enum ThrobVariant { Throb1 = 0, Throb2, Throb4, ThrobX1, ThrobX2, ThrobX4, kThrobVariants };
 const char* throbName(int v);
-double throbSymbolSec(int v);          // 1.024, 0.512, 0.256 s
-double throbToneSpacing(int v);        // 8, 8, 16, 7.8125, 7.8125, 15.625 Hz
 std::vector<float> throbGenerate(const std::string& text, int variant, double fs, double centreHz, double amp = 0.5, int preambleSymbols = 4);
 struct ThrobResult {
     std::string text;
@@ -234,7 +231,6 @@ public:
     void setCentreHz(double hz) { centre_ = hz; auto_ = false; reset(); }   // manual: the window centre in audio Hz
     void setAutoCentre(bool on) { auto_ = on; }
     void setDotSec(double s) { dotFixed_ = s; }                          // 0 = automatic
-    void setSpanHz(double hz) { spanHz_ = hz; reset(); }               // width of the window (default 12 Hz)
     void setDfcwReverse(bool on) { dfcwRev_ = on; }
     void feed(const float* x, size_t n);
     const QrssTelemetryCore& state() const { return st_; }
@@ -260,8 +256,6 @@ private:
 };
 // Offline helpers used by the tests and the generator
 std::vector<float> qrssGenerate(const std::string& text, double dotSec, double fs, double toneHz, bool dfcw, double shiftHz = 2.0, double amp = 0.2, double leadSec = 0);
-// Reads the keyed tone from a decimated power track: element length (seconds) and text. Used by the grabber.
-bool qrssReadTrack(const std::vector<float>& level, const std::vector<float>& freq, double frameSec, bool dfcw, bool dfcwRev, double dotFixed, double& dotSec, std::string& text);
 
 // ------------------------------------------------------------------------------------------------------------------ SuperSID (VLF stations)
 struct SidStation { const char* call; double kHz; const char* where; double lat, lon; };

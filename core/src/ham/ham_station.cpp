@@ -228,17 +228,6 @@ const BandSegment* segmentAt(int region, double hz) {
     for (const auto& s : bandSegments(region)) if (hz >= s.loHz && hz < s.hiHz) return &s;
     return nullptr;
 }
-const char* segUseName(SegUse u) {
-    switch (u) {
-    case SegUse::Cw: return "CW";
-    case SegUse::Narrow: return "narrow-band";
-    case SegUse::All: return "all modes";
-    case SegUse::Beacon: return "beacons";
-    case SegUse::Satellite: return "satellite";
-    case SegUse::Fm: return "FM";
-    }
-    return "";
-}
 std::string segmentWarning(int region, double hz, const std::string& modeClass) {
     const BandSegment* s = segmentAt(region, hz);
     if (!s) return "";

@@ -120,7 +120,6 @@ public:
         if ((int)v.size() > n) v.resize(n);
         return v;
     }
-    const std::array<uint64_t, 24>& hourOfDay() const { return hourOfDay_; }
     std::vector<MeshCensusNode> nodes() const {
         std::vector<MeshCensusNode> v; for (const auto& [k, n] : nodes_) v.push_back(n);
         std::sort(v.begin(), v.end(), [](const MeshCensusNode& a, const MeshCensusNode& b) { return a.airtimeSec > b.airtimeSec; });

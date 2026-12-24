@@ -614,7 +614,6 @@ void EpgCollector::section(int pid, const uint8_t* s, int len) {
 void EpgCollector::advance(double dt) { std::lock_guard<std::mutex> lk(mu_); sinceTdt_ += dt; }
 int64_t EpgCollector::utcNow() const { std::lock_guard<std::mutex> lk(mu_); return nowLocked(); }
 bool EpgCollector::haveStreamTime() const { std::lock_guard<std::mutex> lk(mu_); return tdt_ != 0; }
-ServiceKey EpgCollector::currentTs() const { std::lock_guard<std::mutex> lk(mu_); return ServiceKey{onid_, tsid_, 0}; }
 std::string EpgCollector::serviceName(const ServiceKey& k) const {
     std::lock_guard<std::mutex> lk(mu_);
     auto it = names_.find(k);

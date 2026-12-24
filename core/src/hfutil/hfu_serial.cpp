@@ -99,7 +99,6 @@ std::vector<int> scr4285() {
 // frame position: 1 when data, 0 when reference (of the 176 scrambled symbols): blocks 32 data + 16 reference, three times, then 32 data
 inline bool isData4285(int k) { return k < 144 ? (k % 48) < 32 : true; }
 const int k3bit4285[8] = {1, 0, 2, 3, 6, 7, 5, 4};     // tribit (oldest bit first) to symbol
-int bitsPerSym4285(int bps, bool coded) { return coded ? (bps == 2400 ? 3 : bps == 1200 ? 2 : 1) : (bps == 3600 ? 3 : bps == 2400 ? 2 : 1); }
 
 struct Prof4285 { int bps; bool coded; int j; int rep; int phyBits; const char* name; };
 // the deinterleaver delay increment is per 4800 / 2400 / 1200 bit/s coded rate; short values: 4 / 2 / 1, long: 48 / 24 / 12
@@ -161,12 +160,6 @@ void Viterbi::push(float a, float b) {
     if (total_ > 20000) { total_ *= 0.5; good_ *= 0.5; gain_ *= 0.5; lo_ *= 0.5; live_ *= 0.5; }
     for (size_t i = 0; i < 64; i++) m_[i] = n_[i] - best;
     dec_.push_back(d);
-}
-
-float Viterbi::gainRatio() const { return lo_ > 0 ? (float)(gain_ / lo_) : 0; }
-
-float Viterbi::metricPerStep() const {
-    return total_ > 0 ? (float)(good_ / total_) : 0;
 }
 
 void Viterbi::trace(size_t endStep, size_t keep, int state, std::vector<uint8_t>* out) {
@@ -713,9 +706,9 @@ struct SerialRx::Impl {
         // refine the channel on what is left of the preamble (every symbol is now known)
         pos = p + 2 * 288;
         {
-            int dsym = 0, rem = count;
+            int rem = count;
             // this segment's tail
-            for (int qq = 9; qq < 15; qq++) { int ch; if (qq == 9) ch = d1; else if (qq == 10) ch = d2; else if (qq == 14) ch = 0; else ch = dec[qq - 9]; for (int k = 0; k < 32; k++) { const cf r = tribit(preTribit(ch, k) + kSyncScr[(qq * 32 + k) % 32]); if (pos + (size_t)NF / 2 + 2 >= x.size()) goto waitMore; eqStep(pos, &r, nullptr, true); pos += 2; dsym++; } }
+            for (int qq = 9; qq < 15; qq++) { int ch; if (qq == 9) ch = d1; else if (qq == 10) ch = d2; else if (qq == 14) ch = 0; else ch = dec[qq - 9]; for (int k = 0; k < 32; k++) { const cf r = tribit(preTribit(ch, k) + kSyncScr[(qq * 32 + k) % 32]); if (pos + (size_t)NF / 2 + 2 >= x.size()) goto waitMore; eqStep(pos, &r, nullptr, true); pos += 2; } }
             while (rem > 0) {
                 const int s = rem - 1;
                 const int cc[3] = {countSym(s >> 4), countSym(s >> 2), countSym(s)};

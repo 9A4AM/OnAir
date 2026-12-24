@@ -222,7 +222,6 @@ void CallbookClient::setConfig(const CallbookConfig& c) {
     cfg_ = c;
 }
 CallbookConfig CallbookClient::config() const { std::lock_guard<std::mutex> l(mu_); return cfg_; }
-void CallbookClient::forgetSession() { std::lock_guard<std::mutex> l(mu_); session_.clear(); }
 size_t CallbookClient::cacheSize() const { std::lock_guard<std::mutex> l(mu_); return cache_.size(); }
 
 bool CallbookClient::loadCache(const std::string& path) {

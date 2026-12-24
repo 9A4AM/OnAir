@@ -46,8 +46,6 @@ public:
     const std::vector<cf32>& pilotCells() const;
     // the last symbol after the common phase and timing correction (K carriers)
     const std::vector<cf32>& corrected() const;
-    const std::vector<float>& channelDb() const;
-    uint64_t symbolsDone() const;
     // centre of the delay window of the channel estimate, in samples relative to the start of the FFT window (see GridInterpolator)
     void setDelayCentre(double tau0);
 

@@ -34,7 +34,6 @@ std::string stripExt(const std::string& p) {
 
 } // namespace
 
-const char* exportExt(int fmt) { return fmt == ExWav ? "wav" : fmt == ExCf32 ? "cf32" : "sigmf-data"; }
 std::string withExt(const std::string& path, const std::string& ext) { return stripExt(path) + "." + ext; }
 
 bool writeTextFile(const std::string& path, const std::string& text, std::string& err) {

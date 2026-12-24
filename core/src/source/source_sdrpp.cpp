@@ -384,7 +384,6 @@ public:
     bool busy() { std::lock_guard<std::mutex> lk(stMu_); return busy_; }
     bool badPacket() { std::lock_guard<std::mutex> lk(stMu_); return badPacket_; }
     uint64_t goodPackets() { std::lock_guard<std::mutex> lk(stMu_); return goodPackets_; }
-    bool sawZstd() { std::lock_guard<std::mutex> lk(stMu_); return zstd_; }
     void expectStream(bool on) { std::lock_guard<std::mutex> lk(stMu_); expectStream_ = on; }
     bool expectingStream() { std::lock_guard<std::mutex> lk(stMu_); return expectStream_; }
     void discard(bool on) { std::lock_guard<std::mutex> lk(stMu_); discard_ = on; }

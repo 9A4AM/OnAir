@@ -101,7 +101,6 @@
 namespace dect2 {
 
 std::unique_ptr<ModeSynth> makeTxVoiceSynth(const TxModeSpec& m, const TxRequest& r, double rate);
-std::unique_ptr<ModeSynth> makeTxMixSynth(std::unique_ptr<ModeSynth> a, std::unique_ptr<ModeSynth> b, double rate);
 void txPullPcm8k(const TxRequest& r, int16_t* pcm, int n);
 
 namespace {
@@ -162,77 +161,6 @@ private:
     double rate_;
     size_t pos_ = 0;
 };
-
-class AnalogTone : public ModeSynth {
-public:
-    AnalogTone(double rate, double offHz, int kind, double toneHz, const std::vector<float>& wav)
-        : rate_(rate), off_(offHz), kind_(kind), tone_(toneHz > 0 ? toneHz : 1000), wav_(wav) {}
-    double sampleRate() const override { return rate_; }
-    void generate(cf32* out, size_t n) override {
-        const double w0 = 2 * kPi * off_ / rate_;
-        const double wt = 2 * kPi * tone_ / rate_;
-        const double dev = kind_ == 0 ? 5000.0 : (kind_ == 0 && false ? 75000.0 : 5000.0);
-        for (size_t i = 0; i < n; i++) {
-            float a = 0.5f * (float)std::sin(tph_);
-            if (!wav_.empty()) {
-                const size_t k = (size_t)wpos_;
-                a = wav_[k % wav_.size()];
-                wpos_ += wavRate_ / rate_;
-                if (wpos_ >= (double)wav_.size()) wpos_ -= (double)wav_.size();
-            } else tph_ += wt;
-            if (kind_ == 1) {   // AM
-                const float m = 0.7f * (1.f + 0.8f * a);
-                out[i] = cf32(m * (float)std::cos(cph_), m * (float)std::sin(cph_));
-                cph_ += w0;
-            } else if (kind_ == 2 || kind_ == 3) {   // USB / LSB: a tone at ±tone Hz from the dial
-                const double f = off_ + (kind_ == 3 ? -tone_ : tone_);
-                cph_ += 2 * kPi * f / rate_;
-                const float m = 0.35f * (wav_.empty() ? 1.f : std::fabs(a) * 2.f);
-                out[i] = cf32(m * (float)std::cos(cph_), m * (float)std::sin(cph_));
-            } else {   // FM
-                cph_ += w0 + 2 * kPi * (dev * a) / rate_;
-                out[i] = cf32(0.35f * (float)std::cos(cph_), 0.35f * (float)std::sin(cph_));
-            }
-            if (cph_ > kPi) cph_ -= 2 * kPi; else if (cph_ < -kPi) cph_ += 2 * kPi;
-        }
-    }
-    void setWavRate(double r) { wavRate_ = r > 0 ? r : 8000; }
-private:
-    double rate_, off_, tone_, wavRate_ = 8000, wpos_ = 0, cph_ = 0, tph_ = 0;
-    int kind_ = 0;
-    std::vector<float> wav_;
-};
-
-bool loadWav(const std::string& path, std::vector<float>& pcm, double& rate) {
-    FILE* f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    char riff[12];
-    if (fread(riff, 1, 12, f) != 12 || memcmp(riff, "RIFF", 4) || memcmp(riff + 8, "WAVE", 4)) { fclose(f); return false; }
-    int16_t ch = 1, bits = 16;
-    int32_t sr = 8000;
-    for (;;) {
-        char id[4];
-        uint32_t n = 0;
-        if (fread(id, 1, 4, f) != 4 || fread(&n, 4, 1, f) != 1) { fclose(f); return false; }
-        if (!memcmp(id, "fmt ", 4)) {
-            uint8_t fmt[16] = {};
-            if (n < 16 || fread(fmt, 1, 16, f) != 16) { fclose(f); return false; }
-            if (n > 16) fseek(f, (long)n - 16, SEEK_CUR);
-            memcpy(&ch, fmt + 2, 2);
-            memcpy(&sr, fmt + 4, 4);
-            memcpy(&bits, fmt + 14, 2);
-        } else if (!memcmp(id, "data", 4)) {
-            if (bits != 16) { fclose(f); return false; }
-            std::vector<int16_t> raw(n / 2);
-            if (fread(raw.data(), 2, raw.size(), f) != raw.size()) { fclose(f); return false; }
-            fclose(f);
-            rate = sr;
-            pcm.resize(raw.size() / std::max(1, (int)ch));
-            for (size_t i = 0; i < pcm.size(); i++) pcm[i] = raw[i * (size_t)ch] / 32768.f;
-            return !pcm.empty();
-        } else fseek(f, (long)n, SEEK_CUR);
-    }
-}
 
 class FmWrap : public ModeSynth {
 public:

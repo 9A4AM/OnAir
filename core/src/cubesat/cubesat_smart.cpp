@@ -468,7 +468,6 @@ void SmartCubesat::setSettings(const SmartSettings& s) {
     p_->scan.minSnrDb = s.minSnrDb;
 }
 SmartSettings SmartCubesat::settings() const { std::lock_guard<std::mutex> lk(p_->mu); return p_->cfg; }
-void SmartCubesat::setSimTime(double startUnix) { p_->simStart = startUnix; }
 void SmartCubesat::setWallClock(bool on) { p_->wall = on; }
 size_t SmartCubesat::addTleText(const std::string& text) {
     std::lock_guard<std::mutex> lk(p_->mu);
@@ -495,7 +494,6 @@ std::vector<TxEntry> SmartCubesat::transmitters() const {
     return pl->transmitters();
 }
 size_t SmartCubesat::satelliteCount() const { std::lock_guard<std::mutex> lk(p_->mu); return p_->plan->satelliteCount(); }
-double SmartCubesat::tleNewestEpochUnix() const { std::lock_guard<std::mutex> lk(p_->mu); return jdToUnix(p_->plan->newestEpochJd()); }
 bool SmartCubesat::look(int norad, double t, Look& l) const {
     std::shared_ptr<PassPlanner> pl;
     { std::lock_guard<std::mutex> lk(p_->mu); pl = p_->plan; }

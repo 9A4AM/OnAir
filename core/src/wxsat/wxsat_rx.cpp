@@ -953,7 +953,6 @@ void WxsatReceiver::setFilecastSymbolRate(double hz) { p_->fcSymbols = hz; p_->f
 void WxsatReceiver::setFilecastPid(int pid) { if (p_->files) p_->files->setPid(pid); }
 void WxsatReceiver::setAptNoiseFilter(bool on) { p_->apt.setNoiseFilter(on); }
 void WxsatReceiver::setAptFmFeedback(bool on) { p_->aptFb = on; }
-wxsat::FilecastLayer* WxsatReceiver::fileLayer() { return p_->files.get(); }
 void WxsatReceiver::setBlocking(bool b) { p_->fileBlocking = b; }
 void WxsatReceiver::flush() { if (p_->dvb) { p_->dvb->flush(); } if (p_->files) p_->files->flush(); p_->report(); }
 int WxsatReceiver::profile() const { return p_->P; }

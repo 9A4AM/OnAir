@@ -102,7 +102,6 @@ TxInfo decodeTxInfo(const bool bits[16]);
 // (13) holds: for even n, m = 8p+1 (p = 0..191) or m = 8p+3 (p = 192..383); for odd n, m = 8p+5 or
 // m = 8p+7 over the same ranges. Every other carrier is a data carrier.
 bool isScatteredPilot(int symbolInSlot, int validIndex);
-int scatteredPilotIndex(int symbolInSlot, int validIndex);   // -1 when it is not a pilot
 
 // ---------------------------------------------------------------------------------------------------
 // 4.3.2.1 and Annex A: the transmitter identification signal.
@@ -112,7 +111,6 @@ int scatteredPilotIndex(int symbolInSlot, int validIndex);   // -1 when it is no
 // The 191 bits are spread over 256 carriers: X_ID(i) = 1 - 2 * TxID(i-1) for 1 <= i <= 95, 0 for i = 0
 // and 96 <= i <= 159, and 1 - 2 * TxID(i-65) for 160 <= i <= 255 (3).
 const std::vector<uint8_t>& txIdSequence(int index);       // 191 bits, 8 MHz
-const std::vector<uint8_t>& txIdSequence2M(int index);     // 37 bits, 2 MHz
 
 // ---------------------------------------------------------------------------------------------------
 // 4.3.2.2: the sync signal. The pseudo random sequence PN_b(k) comes from an eleven stage shift

@@ -189,12 +189,6 @@ void Engine::cpuAccounts() {
     cpuSec_ = cpu::account(p + "second");
 }
 
-double Engine::cpuPercent() const {
-    double s = 0;
-    for (int id : {cpuFront_.load(), cpuSpec_.load(), cpuDec_.load(), cpuSec_.load()}) s += cpu::percent(id);
-    return s;
-}
-
 std::vector<cpu::Usage> Engine::cpuUsage() const {
     std::vector<cpu::Usage> v;
     for (int id : {cpuFront_.load(), cpuSpec_.load(), cpuDec_.load(), cpuSec_.load()}) {

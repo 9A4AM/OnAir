@@ -81,10 +81,6 @@ void wordBits(uint32_t w, uint8_t out[147]) {
     for (int r = 0; r < 3; r++) for (int i = 0; i < 49; i++) out[49 * r + i] = one[i];
 }
 
-void bitsToTones(const uint8_t* bits, int n, std::vector<int>& tones) {
-    for (int i = 0; i + 2 < n; i += 3) tones.push_back(tone((bits[i] << 2) | (bits[i + 1] << 1) | bits[i + 2]));
-}
-
 Word decodeBits(const uint8_t in[147]) {
     Word w;
     uint8_t one[49];

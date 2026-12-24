@@ -42,32 +42,6 @@ double shortAzDelta(double from, double to) {
     return d;
 }
 
-double correctedAz(const RotatorCalibration& c, double mechAz) { return normAz(mechAz + c.azOffsetDeg); }
-double correctedEl(const RotatorCalibration& c, double mechEl) { return mechEl + c.elOffsetDeg; }
-
-void mechanicalFromCorrected(const RotatorCalibration& c, double corrAz, double corrEl, double curMechAz, bool haveCurAz,
-                             double& outMechAz, double& outMechEl) {
-    outMechAz = normAz(corrAz - c.azOffsetDeg);
-    outMechEl = corrEl - c.elOffsetDeg;
-    if (c.limitAz) outMechAz = std::max(c.azMin, std::min(c.azMax, outMechAz));
-    if (c.limitEl) outMechEl = std::max(c.elMin, std::min(c.elMax, outMechEl));
-    else outMechEl = clampEl(outMechEl);
-    if (c.shortestPathAz && haveCurAz) {
-        double best = outMechAz;
-        double bestAbs = std::fabs(shortAzDelta(curMechAz, outMechAz));
-        auto tryCand = [&](double cand) {
-            double az = c.limitAz ? cand : normAz(cand);
-            if (c.limitAz && (az < c.azMin || az > c.azMax)) return;
-            const double d = std::fabs(shortAzDelta(curMechAz, az));
-            if (d < bestAbs) { bestAbs = d; best = az; }
-        };
-        tryCand(outMechAz);
-        tryCand(outMechAz + 360.0);
-        tryCand(outMechAz - 360.0);
-        outMechAz = c.limitAz ? best : normAz(best);
-    }
-}
-
 void applyStatusCorrection(RotatorStatus& st, const RotatorCalibration& cal) {
     if (st.azValid) st.azCorrectedDeg = normAz(st.azDeg + cal.azOffsetDeg);
     if (st.elValid) st.elCorrectedDeg = st.elDeg + cal.elOffsetDeg;
@@ -536,15 +510,12 @@ struct Rotator::Impl {
                     if (std::sscanf(cmd.c_str(), "goto %d %lf %lf", &corrected, &az, &el) == 3) {
                         RotatorCalibration cal;
                         double curAz = 0;
-                        double corrAz = 0, corrEl = 0;
                         {
                             std::lock_guard<std::mutex> lk(mu);
                             cal = this->cal;
                             if (st.azValid) curAz = st.azDeg;
                         }
                         if (corrected) {
-                            corrAz = normAz(az);
-                            corrEl = el;
                             az = mechanicalAzForCorrected(az, curAz, cal);
                             el = mechanicalElForCorrected(el, cal);
                         } else {

@@ -461,7 +461,6 @@ Receiver::~Receiver() = default;
 void Receiver::configure(double fs) { d_->fs = fs; d_->resetAll(); }
 void Receiver::reset() { d_->resetAll(); }
 void Receiver::setLowPriority(bool lp) { if (lp != d_->lowPriority) { d_->lowPriority = lp; d_->dataOn = false; if (d_->paramsKnown) d_->startData(); } }
-void Receiver::setMaxInterleaverBytes(size_t b) { d_->maxTiBytes = b; }
 void Receiver::setPacketCallback(std::function<void(const uint8_t*, size_t)> cb) { d_->cb = std::move(cb); }
 void Receiver::feed(const cf32* x, size_t n) { d_->feed(x, n); }
 RxStatus Receiver::status() const { return d_->st; }

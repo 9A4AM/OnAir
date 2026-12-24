@@ -686,15 +686,6 @@ bool SessionStore::loggingDefault() const { std::lock_guard<std::mutex> lk(p_->s
 void SessionStore::setModeName(uint16_t mode, const std::string& name) { std::lock_guard<std::mutex> lk(p_->setMu); p_->names[mode] = name; }
 std::string SessionStore::modeName(uint16_t mode) const { return p_->nameOf(mode); }
 void SessionStore::setLimits(const DbLimits& l) { { std::lock_guard<std::mutex> lk(p_->setMu); p_->limits = l; } p_->settingsDirty = true; }
-void SessionStore::setRetention(const RetentionPolicy& r) {
-    {
-        std::lock_guard<std::mutex> lk(p_->setMu);
-        p_->retention = r;
-        p_->limits.logDays = r.logDays;
-        p_->limits.positionDays = r.positionDays;
-    }
-    p_->settingsDirty = true;
-}
 
 std::string SessionStore::loggingLabel() const { return loggingDefault() ? "Logging: ON" : "Logging: OFF"; }
 bool SessionStore::firstRunNoticeNeeded() const { std::lock_guard<std::mutex> lk(p_->setMu); return !p_->noticeAck; }
@@ -747,11 +738,6 @@ void SessionStore::loadSettings(const std::string& text) {
 RetentionPolicy SessionStore::retention() const { std::lock_guard<std::mutex> lk(p_->setMu); return p_->retention; }
 void SessionStore::setEngine(automation::Engine* eng) { std::lock_guard<std::mutex> lk(p_->setMu); p_->eng = eng; }
 void SessionStore::setEventsPerSecond(int n) { std::lock_guard<std::mutex> lk(p_->setMu); p_->eventsPerSec = std::max(1, n); }
-void SessionStore::setLibraryRoots(const std::vector<std::string>& audio, const std::vector<std::string>& iq) {
-    std::lock_guard<std::mutex> lk(p_->setMu);
-    p_->audioRoots = audio;
-    p_->iqRoots = iq;
-}
 
 std::vector<Session> SessionStore::window(uint16_t mode, int receiver, size_t max) const {
     std::vector<Session> out;

@@ -542,7 +542,6 @@ void Player::threadMain() {
             if (mt == AVMEDIA_TYPE_AUDIO || mt == AVMEDIA_TYPE_VIDEO || mt == AVMEDIA_TYPE_SUBTITLE) continue;
             for (const AudioTrackInfo& d : draInfo) if (d.pid == fmt->streams[i]->id) { aIdx.push_back((int)i); aDra.push_back(1); break; }
         }
-        subsAvail_ = sIdx >= 0;
         {
             std::lock_guard<std::mutex> lk(I.smu);
             I.tracks.clear();

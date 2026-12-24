@@ -137,7 +137,6 @@ std::string aprsMessage(const std::string& to, const std::string& text, const st
     return s;
 }
 std::string aprsAck(const std::string& to, const std::string& no) { return ":" + addressee(to) + ":ack" + clean(no, 5, true); }
-std::string aprsRej(const std::string& to, const std::string& no) { return ":" + addressee(to) + ":rej" + clean(no, 5, true); }
 std::string aprsBulletin(char id, const std::string& text) {
     id = (char)toupper((unsigned char)id);
     if (!isalnum((unsigned char)id)) id = '0';

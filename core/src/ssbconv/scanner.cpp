@@ -152,7 +152,6 @@ Scanner::~Scanner() = default;
 void Scanner::setOptions(const ScannerOptions& o) { p_->o = o; p_->fill = 0; }
 const ScannerOptions& Scanner::options() const { return p_->o; }
 void Scanner::reset() { p_->tracks.clear(); p_->fill = 0; p_->bands.clear(); }
-std::vector<Scanner::Band> Scanner::lastBands() const { return p_->bands; }
 double Scanner::noiseFloorDb() const { return p_->noiseDb; }
 size_t Scanner::trackCount() const { return p_->tracks.size(); }
 double Scanner::busy() const { return p_->busy; }

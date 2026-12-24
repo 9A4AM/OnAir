@@ -158,16 +158,11 @@ void Rs92Decoder::push(const uint8_t* sym, size_t n, double timeSec, std::vector
             s.collecting = false; s.hi = s.lo = 0;
             uint8_t frame[kRs92FrameLen];
             std::memcpy(frame, kHeader, 6);
-            int framing = 0;
             for (int by = 0; by < kRs92FrameLen - 6; by++) {
                 int v = 0;
                 for (int k = 0; k < 10; k++) {
-                    const uint8_t a = s.raw[(size_t)(by * 20 + 2 * k)], b = s.raw[(size_t)(by * 20 + 2 * k + 1)];
-                    const int d = b;                    // 10 -> 0, 01 -> 1; a pair of equal symbols is an error, take the second
-                    if (k == 0) { if (d != 0) framing++; }
-                    else if (k == 9) { if (d != 1) framing++; }
-                    else v |= d << (k - 1);
-                    (void)a;
+                    const int d = s.raw[(size_t)(by * 20 + 2 * k + 1)];   // 10 -> 0, 01 -> 1; a pair of equal symbols is an error, take the second
+                    if (k > 0 && k < 9) v |= d << (k - 1);   // 0 and 9 are the start and the stop bit
                 }
                 frame[6 + by] = (uint8_t)v;
             }
@@ -176,8 +171,6 @@ void Rs92Decoder::push(const uint8_t* sym, size_t n, double timeSec, std::vector
         }
     }
 }
-
-std::unique_ptr<SondeBitDecoder> makeRs92Decoder() { return std::make_unique<Rs92Decoder>(); }
 
 // ------------------------------------------------------------------------------------------------ builder
 

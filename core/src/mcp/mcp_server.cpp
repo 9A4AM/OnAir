@@ -425,12 +425,6 @@ std::string Server::handleMessage(const std::string& text) {
     try { return p_->handle(text); }
     catch (const std::exception& e) { return rpcError(Json(), -32603, std::string("Internal error: ") + e.what()).dump(); }
 }
-Json Server::toolsList() const {
-    Json arr = Json::array();
-    const Options o = p_->options();
-    for (const Tool& t : allTools()) if (!t.needsTx || o.allowTx) arr.push(p_->toolJson(t));
-    return arr;
-}
 Json Server::callTool(const std::string& name, const Json& args) { return p_->callTool(name, args); }
 std::vector<Activity> Server::activity(uint64_t since) const {
     std::lock_guard<std::mutex> lk(p_->mu);

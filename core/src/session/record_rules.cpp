@@ -87,7 +87,6 @@ void RecordRules::setEnabled(bool on) { std::lock_guard<std::mutex> lk(p_->mu); 
 std::vector<RecordRule> RecordRules::list() const { std::lock_guard<std::mutex> lk(p_->mu); return p_->rules; }
 uint64_t RecordRules::gen() const { return p_->gen.load(); }
 uint64_t RecordRules::cappedCount() const { return p_->capped.load(); }
-void RecordRules::noteCapped() { p_->capped++; }
 
 bool RecordRules::has(uint16_t mode, RecField f, const std::string& match) const {
     std::lock_guard<std::mutex> lk(p_->mu);

@@ -29,7 +29,6 @@ const char* protoName(Proto p) {
     default: return "other";
     }
 }
-bool protoDigitalVoice(Proto p) { return p != Proto::Mpt1327 && p != Proto::Ltr && p != Proto::Other && p != Proto::MotorolaTypeII; }   // EDACS: the analog calls are followed as carriers; both need the radio only
 
 namespace {
 

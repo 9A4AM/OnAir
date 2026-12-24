@@ -1469,7 +1469,6 @@ void Atsc3Remux::pushTo(int id, const std::vector<uint8_t>& data, int service) {
                 if (dsi.valid) d += ", " + std::to_string(dsi.presentations) + " presentation(s)";
                 // Dolby Atmos in AC-4: a presentation with objects / A-JOC or height channels (TS 103 190-2 E.10, dolby_audio.h)
                 const Ac4DsiInfo di = parseAc4DsiV1(dsi.raw.data(), dsi.raw.size());
-                ac4NoteDsi(di);
                 if (di.immersive) d += ", Dolby Atmos (AC-4" + (di.bed.empty() ? std::string() : ", " + di.bed) + ")";
                 ac4NoteSeen(d);
             }

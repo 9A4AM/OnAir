@@ -10,13 +10,6 @@
 
 namespace dect2 {
 
-const char* aprsGateVerdictText(AprsGateVerdict v) {
-    static const char* const t[(int)AprsGateVerdict::kCount] = {"gated", "no callsign", "callsign not valid", "not a UI frame", "empty", "third-party packet", "query", "NOGATE / RFONLY / TCPIP in the path",
-                                                                "came from the Internet", "own packet or already passed this iGate", "source is not a valid callsign", "too long", "control characters",
-                                                                "duplicate", "rate limit", "per-station rate limit"};
-    return (int)v >= 0 && (int)v < (int)AprsGateVerdict::kCount ? t[(int)v] : "";
-}
-
 bool aprsValidCallsign(const std::string& c) {
     if (c.empty() || c.size() > 9) return false;
     std::string base = c;

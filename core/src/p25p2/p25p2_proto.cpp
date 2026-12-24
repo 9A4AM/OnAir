@@ -428,19 +428,6 @@ bool macDecodeAir(bool facch, const uint8_t payload[kPayloadDibits], uint8_t* ma
     return false;
 }
 
-// ---------------------------------------------------------------- MAC PDU
-const char* macOpName(int op) {
-    switch (op) {
-    case kMacSignal: return "MAC_SIGNAL";
-    case kMacPtt: return "MAC_PTT";
-    case kMacEndPtt: return "MAC_END_PTT";
-    case kMacIdle: return "MAC_IDLE";
-    case kMacActive: return "MAC_ACTIVE";
-    case kMacHangtime: return "MAC_HANGTIME";
-    default: return "MAC reserved";
-    }
-}
-
 const char* macMsgName(int op) {
     switch (op) {
     case kMsgNull: return "Null";
@@ -543,9 +530,6 @@ std::vector<uint8_t> macIdle(int n) { return pad({macHeaderByte(kMacIdle, 0)}, n
 
 std::vector<uint8_t> msgGrpVGrant(int svc, int channel, int group, int src) {
     return argMsg(kMsgGrpVGrant, ((uint64_t)(svc & 0xFF) << 56) | ((uint64_t)(channel & 0xFFFF) << 40) | ((uint64_t)(group & 0xFFFF) << 24) | ((uint64_t)src & 0xFFFFFF));
-}
-std::vector<uint8_t> msgGrpVGrantUpd(int ch1, int g1, int ch2, int g2) {
-    return argMsg(kMsgGrpVGrantUpd, ((uint64_t)(ch1 & 0xFFFF) << 48) | ((uint64_t)(g1 & 0xFFFF) << 32) | ((uint64_t)(ch2 & 0xFFFF) << 16) | (uint64_t)(g2 & 0xFFFF));
 }
 std::vector<uint8_t> msgUuVGrant(int channel, int target, int src) {
     return argMsg(kMsgUuVGrant, ((uint64_t)(channel & 0xFFFF) << 48) | ((uint64_t)(target & 0xFFFFFF) << 24) | ((uint64_t)src & 0xFFFFFF));

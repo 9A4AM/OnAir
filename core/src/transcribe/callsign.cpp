@@ -60,12 +60,6 @@ const char* kTens[][2] = {{"twenty", "2"}, {"thirty", "3"}, {"forty", "4"}, {"fi
 const char* kRegPrefix[] = {"G", "D", "F", "I", "EI", "HB", "OO", "PH", "OE", "SE", "LN", "OY", "OH", "ES", "YL", "LY", "SP", "OK", "OM", "HA", "YR", "LZ",
                             "TC", "SX", "EC", "CS", "A6", "A7", "HZ", "VH", "ZS", "JA", "VT", "9V", "9H", "RA", "UR", "4X", "SU", "YK", "9K", "A9", "S2"};
 
-std::string lowerAlnum(const std::string& s) {
-    std::string o;
-    for (unsigned char c : s) o += (char)std::tolower(c);
-    return o;
-}
-
 struct Word { std::string w; std::string raw; };   // lower case, and as written
 
 std::vector<Word> words(const std::string& text) {

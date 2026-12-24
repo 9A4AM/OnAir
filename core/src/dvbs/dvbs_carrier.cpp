@@ -99,7 +99,6 @@ inline float fastTanh(float x) {
     return x < 0 ? -r : r;
 }
 }
-void qpskPllReferenceMath(bool on) { gReferenceMath = on; }
 static bool gRefPath = false;
 void dvbsReferencePath(bool on) { gRefPath = on; gReferenceMath = on; }
 bool dvbsReferencePath() { return gRefPath; }

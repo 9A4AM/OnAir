@@ -133,7 +133,6 @@ public:
     void download(bool confirmMirrorOnly = false);   // in the background: fetch, verify, prepare (needs phase Available). A package whose checksum
                                                      // only the mirror gave is fetched only with confirmMirrorOnly (the user's explicit yes).
     void setMirror(const MirrorConfig& c) { mirror_ = c; }
-    void setAllowInsecure(bool v) { insecure_ = v; }  // for tests: http:// and file:// addresses
     void setReleaseBase(const std::string& dl) { dlBase_ = dl; }   // for tests: where github.com/.../releases/download/ is
     Status status() const;
     // Starts the helper that replaces the installed program once this process has ended (needs phase Ready). The caller then exits.
@@ -141,7 +140,6 @@ public:
     bool apply(bool restart, std::string* err = nullptr);
     void openReleasePage() const;
     void loadResult();                               // reads and removes the result file of an update that ran before this start
-    void dismissResult();
     void cancel();
 
 private:

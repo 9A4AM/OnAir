@@ -106,8 +106,6 @@ bool hdcEncoderRescan() {
     return gApi.load()->ok;
 }
 
-std::vector<std::string> hdcEncoderFileNames() { return native::codecFileNames(DECT2_FDKHDC_STEM, DECT2_FDKHDC_SO, DECT2_FDKHDC_WIN); }
-
 // ------------------------------------------------------------------ one programme
 
 struct HdcFeed::Impl {

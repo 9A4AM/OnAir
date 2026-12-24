@@ -299,12 +299,6 @@ cd symbolAt(const std::vector<cd>& z, double t, const std::vector<double>& wt) {
 
 } // namespace
 
-double clockLineDb(const float* x, size_t n, double fc, double baud) {
-    std::vector<double> e;
-    envelopeOf(x, n, fc, baud, e);
-    return toDb(lineStat(e, baud));
-}
-
 int levelForCarriers(int n) {
     switch (n) { case 2: return 1; case 6: return 2; case 14: return 3; case 16: return 5; case 18: return 6; default: return 0; }
 }

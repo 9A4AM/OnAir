@@ -147,8 +147,6 @@ void Transcriber::setBackend(std::shared_ptr<SpeechBackend> b) {
     if (!backend_) q_.clear();
 }
 
-bool Transcriber::hasBackend() const { std::lock_guard<std::mutex> lk(mu_); return backend_ != nullptr; }
-
 void Transcriber::setOnEntry(std::function<void(const TranscriptEntry&)> cb) { std::lock_guard<std::mutex> lk(cbMu_); onEntry_ = std::move(cb); }
 void Transcriber::setResolver(std::function<std::string(const CallsignHit&)> cb) { std::lock_guard<std::mutex> lk(cbMu_); resolver_ = std::move(cb); }
 
@@ -177,8 +175,6 @@ void Transcriber::shutdown() {
     if (be) be->abort();   // whisper keeps running its decoder otherwise, and the program's statics (ggml's mutex) are gone while it does: a crash at exit
     stopWorkers();
 }
-
-void Transcriber::clearStats() { std::lock_guard<std::mutex> lk(mu_); st_ = TranscriberStats{}; }
 
 bool Transcriber::active() const {
     std::lock_guard<std::mutex> lk(mu_);

@@ -189,8 +189,6 @@ bool loadFontFile(const std::string& path, std::string& err) {
     return true;
 }
 
-std::string fontFilePath() { std::lock_guard<std::mutex> lk(fs().mu); return fs().userPath; }
-
 bool setDefaultFontData(std::vector<uint8_t> ttf, const std::string& name, std::string& err) {
     TtFont t;
     if (!t.load(std::move(ttf), err)) return false;
@@ -375,8 +373,6 @@ const std::vector<Cand>& library() {
 }
 inline int popc(uint64_t x) { return __builtin_popcountll(x); }
 } // namespace
-
-void clearGlyphCache() { std::lock_guard<std::mutex> lk(gLibMu); gLib.gen = 0; }
 
 Match recognise(const float dots[kRows][kCarriers], const std::vector<uint32_t>* only) {
     Match best;
