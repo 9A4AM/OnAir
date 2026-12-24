@@ -11,6 +11,7 @@
 #include "ui/kit/mode_frame.h"
 #include "../adsb/adsb_map.h"
 #include "app.h"
+#include "ui/ui_common.h"
 #include "map/pos_predict.h"
 #include "map/derived_kin.h"
 #include "state/results_export.h"
@@ -719,12 +720,10 @@ void receiver(App& a) {
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
     const dect2::Vdl2Telemetry& t = a.rx.vdl2;
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;
     int act = 0;
     for (const auto& c : t.channels) act += c.active;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Bursts", !on ? 0 : t.state >= 1 ? 1 : 0); flowNext(12 * gUi);
     lamp("Frames", !on ? 0 : t.state == 2 ? 1 : t.blocksOk > 0 ? 2 : 0); flowNext(10 * gUi);
     ImGui::TextDisabled("|"); flowNext(10 * gUi);

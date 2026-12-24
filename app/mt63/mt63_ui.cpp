@@ -5,6 +5,7 @@
 // (automatic, short, long), the waterfall of the audio passband with the block the receiver found marked on it, the level of each of the
 // 64 carriers, and the text in big letters beside its chat log, callsigns highlighted.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "gfx/gfx.h"
 #include "i18n/i18n.h"
 #include "dect2/cw/cw_morse.h"
@@ -295,10 +296,8 @@ void receiver(App& a) {
 
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp(tr("Signal"), !on ? 0 : a.rx.mt63.state >= 1 ? 1 : 0); flowNext(10 * gUi);
     lamp(tr("Text"), !on ? 0 : a.rx.mt63.state == 2 ? 1 : 0); flowNext(10 * gUi);
     ImGui::TextDisabled("|"); flowNext(10 * gUi);

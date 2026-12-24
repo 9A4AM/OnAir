@@ -5,12 +5,12 @@
 // rate per hour and per day with the annual showers marked, and the echo waterfall (the +-500 Hz around the beacon line against time). A forward-scatter
 // detector: a fixed beacon (GRAVES, 143.050 MHz) is heard only when a meteor trail reflects it. Pings can be appended to a CSV file for unattended runs.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "dect2/mscatter/mscatter_live.h"
 #include "dect2/mscatter/mscatter_dsp.h"
 #include "dect2/mscatter/mscatter_tel.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <ctime>
 #include <string>
@@ -36,13 +36,6 @@ struct State {
 State S;
 
 bool live(const App& a) { return a.rx.standard == 105; }
-
-void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
-    char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
-}
 
 std::tm utc(int64_t t) {
     std::tm r{};
@@ -371,9 +364,7 @@ void receiver(App& a) {
 
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp(tr("Beacon"), !on ? 0 : a.rx.mscatter.state >= 1 ? 1 : 2); flowNext(10 * gUi);
     lamp(tr("Ping"), !on ? 0 : a.rx.mscatter.active ? 1 : 0); flowNext(10 * gUi);
     ImGui::TextDisabled("|"); flowNext(10 * gUi);

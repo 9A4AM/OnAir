@@ -4,6 +4,7 @@
 // nRF24L01 screens: the Enhanced ShockBurst frames heard (address, control field, payload as hex and text), the addresses (devices) and the bursts
 // that gave no frame. Receive only. A 2.4 GHz SDR is needed: HackRF (One, Pro), PlutoSDR (extended range), bladeRF, LimeSDR, USRP B200/B210/B205mini.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "i18n/i18n.h"
 #include "dect2/common/time_fmt.h"
 #include "dect2/nrf24/nrf24_rx.h"
@@ -142,10 +143,8 @@ void receiver(App& a) {
 
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp(tr("Burst"), !on ? 0 : a.rx.nrf24.state >= 1 ? 1 : 0); flowNext(10 * gUi);
     lamp(tr("Frame"), !on ? 0 : a.rx.nrf24.dataValid ? 1 : 0); flowNext(10 * gUi);
     ImGui::TextDisabled("|"); flowNext(10 * gUi);

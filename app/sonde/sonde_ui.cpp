@@ -9,6 +9,7 @@
 #include <filesystem>
 #include "dect2/sonde/sonde_flight.h"
 #include "app.h"
+#include "ui/ui_common.h"
 #include "dect2/common/diag.h"
 #include "map/my_location.h"
 #include "ui/kit/export.h"
@@ -601,13 +602,11 @@ void panels(App& a) {
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
     const SondeTelemetry& t = a.rx.sonde;
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;   // a tinted panel behind the status lines (they wrap in a narrow window)
     int act = 0;
     bool pos = false;
     if (on) for (const auto& s : t.sondes) { act += s.active ? 1 : 0; pos = pos || (s.active && s.hasPos); }
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Carrier", !on ? 0 : !t.carriers.empty() ? 1 : 0); flowNext(12 * gUi);
     lamp("Decoding", !on ? 0 : act > 0 ? 1 : t.state > 0 ? 2 : 0); flowNext(12 * gUi);
     lamp("Position", !on ? 0 : pos ? 1 : 0); flowNext(10 * gUi);

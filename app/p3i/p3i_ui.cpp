@@ -4,6 +4,7 @@
 // PilotAware P3i screens: the aircraft table (ICAO address, altitude, speed, track, level, last heard, distance and bearing from the receiver) and the live map
 // through the shared slippy map of ADS-B (adsb_map.h). Receive only. Positions are what the aircraft broadcast openly; P3i sends no vertical speed.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "../adsb/adsb_map.h"
 #include "../panels/automation_internal.h"
 #include "dect2/geo/maidenhead.h"
@@ -12,7 +13,6 @@
 #include "dect2/p3i/p3i_tel.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <string>
 
@@ -46,13 +46,6 @@ void loadState() {
     S.prox.bandM = d.getD("p3iProxM", 300.0);
     S.map.lat = S.lat; S.map.lon = S.lon;
     snprintf(S.posText, sizeof S.posText, "%.5f, %.5f", S.lat, S.lon);
-}
-
-void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
-    char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
 }
 
 std::string idText(uint32_t i) { char b[12]; snprintf(b, sizeof b, "%06X", i & 0xFFFFFF); return b; }
@@ -244,9 +237,7 @@ void synth(App& a, bool& changed) {
 
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp(tr("Packets"), !on ? 0 : a.rx.p3i.state >= 2 ? 1 : 0); flowNext(10 * gUi);
     ImGui::TextDisabled("|"); flowNext(10 * gUi);
     ImGui::AlignTextToFramePadding();

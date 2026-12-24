@@ -8,6 +8,7 @@
 #include "dect2/common/incognito.h"
 #include "dect2/goes/emwin_parse.h"
 #include "app.h"
+#include "ui/ui_common.h"
 #include "ease/ease_ui.h"
 #include "panels/gallery.h"
 #include "gfx/gfx.h"
@@ -19,7 +20,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -91,13 +91,6 @@ void setCaduSaving(App& a, bool on) {
 bool live(const App& a) { return a.rx.standard == 61; }   // the engine reports its standard code minus one
 
 double nowSec() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-
-void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
-    char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
-}
 
 bool isImage(const Product& p) { return p.w > 0 || (p.hdr.hasImage && (p.hdr.noaaCompression == 2 || p.hdr.noaaCompression == 5)); }
 bool isText(const Product& p) { return !isImage(p) && (!p.text.empty() || p.kind == goes::KEmwin || p.kind == goes::KAdmin || p.kind == goes::KText); }
@@ -394,18 +387,13 @@ void panels(App& a) {
 }
 
 void status(App& a) {
-    const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
+    const bool on = live(a);
     const GoesTelemetry& t = a.rx.goes;
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Carrier", !on ? 0 : t.state >= 1 ? 1 : 0); flowNext(10 * gUi);
     lamp("Frames", !on ? 0 : t.state >= 3 ? 1 : t.state == 2 ? 2 : 0); flowNext(10 * gUi);
-    ImGui::TextDisabled("|"); flowNext(10 * gUi);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled(tr("State")); ImGui::SameLine(0, 5 * gUi);
-    ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(!on ? (run ? "starting" : "stopped") : dect2::goesSummary(t).c_str()); ImGui::PopFont();
+    statusBarState(a, on, [&] { return dect2::goesSummary(t); });
 }
 
 void summary(const App& a, std::string& l1, std::string& l2) {

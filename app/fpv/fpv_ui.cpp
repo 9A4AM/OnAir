@@ -6,6 +6,7 @@
 // of the flight controller is part of the picture: it is shown, not decoded.
 #include "ui/video_adjust.h"
 #include "app.h"
+#include "ui/ui_common.h"
 #include "../d40/d40_ui.h"
 #include "dect2/atv/atv_aspect.h"
 #include "dect2/atv/atv_std.h"
@@ -15,7 +16,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -78,13 +78,6 @@ void loadState() {
 
 void say(const std::string& s) { S.note = s; S.noteT = ImGui::GetTime(); }
 void sayf(const char* fmt, const char* arg) { char b[700]; snprintf(b, sizeof b, fmt, arg); say(b); }
-
-void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
-    char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
-}
 
 void nextIf(float w) { sameLineIf(w * gUi, 8 * gUi); }
 float fit(float want) { return std::max(40.f * gUi, std::min(want * gUi, ImGui::GetContentRegionAvail().x - 6 * gUi)); }
@@ -586,9 +579,7 @@ void list(App& a) {
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
     const FpvTelemetry& t = a.rx.fpv;
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp(tr("Transmitter"), !on ? 0 : t.state >= 1 ? 1 : 0); flowNext(12 * gUi);
     lamp(tr("Video sync"), !on ? 0 : t.state == 2 ? 1 : t.state == 1 ? 2 : 0); flowNext(12 * gUi);
     lamp(tr("Sound"), !on ? 0 : t.audioPresent ? 1 : t.state >= 1 ? 2 : 0); flowNext(10 * gUi);

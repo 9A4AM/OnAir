@@ -5,6 +5,7 @@
 // passband (a click picks a signal), the table of every signal (audio frequency, SNR, AFC, the newest text), and the focused signal's
 // chat log (one row per line, with the time) beside its text in big letters, callsigns highlighted.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "gfx/gfx.h"
 #include "dect2/cw/cw_morse.h"
 #include "dect2/psk/psk_rx.h"
@@ -309,17 +310,12 @@ void receiver(App& a) {
 }
 
 void status(App& a) {
-    const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
+    const bool on = live(a);
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Signals", !on ? 0 : a.rx.psk.state >= 1 ? 1 : 0); flowNext(10 * gUi);
     lamp("Text", !on ? 0 : a.rx.psk.state == 2 ? 1 : 0); flowNext(10 * gUi);
-    ImGui::TextDisabled("|"); flowNext(10 * gUi);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled(tr("State")); ImGui::SameLine(0, 5 * gUi);
-    ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(!on ? (run ? "starting" : "stopped") : dect2::pskSummary(a.rx.psk).c_str()); ImGui::PopFont();
+    statusBarState(a, on, [&] { return dect2::pskSummary(a.rx.psk); });
 }
 
 void summary(const App& a, std::string& l1, std::string& l2) {

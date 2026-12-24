@@ -5,6 +5,7 @@
 // the DVB-S2 / BPSK lock stages of the link, the bit error ratio of S-VISSR and a plain-text hint when nothing decodes.
 #include "dect2/common/incognito.h"
 #include "app.h"
+#include "ui/ui_common.h"
 #include "panels/gallery.h"
 #include "gfx/gfx.h"
 #include "platform/platform.h"
@@ -14,7 +15,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -67,13 +67,6 @@ template <int F> bool live(const App& a) { return a.rx.standard == 233 + F; }
 template <int F> int linkNow(const App& a) { return F == 0 ? (live<F>(a) ? a.rx.fygeo.link : S.sat) : F == 1 ? dect2::kFy4aHrit : dect2::kFy2Svissr; }
 
 double nowSec() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-
-void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
-    char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
-}
 
 bool isImage(const Product& p) { return p.w > 0; }
 bool isText(const Product& p) { return !isImage(p) && (!p.text.empty() || p.kind == goes::KText || p.kind == goes::KAdmin); }
@@ -354,18 +347,13 @@ template <int F> void panels(App& a) {
 }
 
 template <int F> void status(App& a) {
-    const bool run = a.engine.running(), on = live<F>(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
+    const bool on = live<F>(a);
     const FygeoTelemetry& t = a.rx.fygeo;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Carrier", !on ? 0 : t.state >= 1 ? 1 : 0); flowNext(10 * gUi);
     lamp(F < 2 ? "DVB-S2" : "Sync", !on ? 0 : t.state >= 2 ? 1 : 0); flowNext(10 * gUi);
     lamp("Data", !on ? 0 : t.state >= 3 ? 1 : t.state == 2 ? 2 : 0); flowNext(10 * gUi);
-    ImGui::TextDisabled("|"); flowNext(10 * gUi);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled(tr("State")); ImGui::SameLine(0, 5 * gUi);
-    ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(!on ? (run ? "starting" : "stopped") : dect2::fygeoSummary(t).c_str()); ImGui::PopFont();
+    statusBarState(a, on, [&] { return dect2::fygeoSummary(t); });
 }
 
 template <int F> void summary(const App& a, std::string& l1, std::string& l2) {

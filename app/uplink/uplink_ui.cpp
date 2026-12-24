@@ -5,6 +5,7 @@
 // antenna rotation period from the main-beam bursts, level, last heard), the aircraft they address (how often, the Comm-B registers asked
 // for, by whom; callsigns from ADS-B when that mode ran earlier in the session), the ACAS / TCAS activity, and the message log.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "dect2/adsb/adsb_tel.h"
 #include "dect2/uplink/uplink_group.h"
 #include "dect2/uplink/uplink_rx.h"
@@ -193,17 +194,12 @@ void receiver(App& a) {
 }
 
 void status(App& a) {
-    const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
+    const bool on = live(a);
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Pulses", !on ? 0 : a.rx.uplink.state >= 1 ? 1 : 0); flowNext(10 * gUi);
     lamp("Decoded", !on ? 0 : a.rx.uplink.state == 2 ? 1 : 0); flowNext(10 * gUi);
-    ImGui::TextDisabled("|"); flowNext(10 * gUi);
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled(tr("State")); ImGui::SameLine(0, 5 * gUi);
-    ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(!on ? (run ? "starting" : "stopped") : dect2::uplinkSummary(a.rx.uplink).c_str()); ImGui::PopFont();
+    statusBarState(a, on, [&] { return dect2::uplinkSummary(a.rx.uplink); });
 }
 
 void summary(const App& a, std::string& l1, std::string& l2) {
