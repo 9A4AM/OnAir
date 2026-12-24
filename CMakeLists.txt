@@ -4510,6 +4510,20 @@ if(DECT2_BUILD_TESTS)
                                  "FAKE_DRA_NOCREATE=\"$<TARGET_FILE:fake_onair_dra2>\"")
     endif()
   endforeach()
+  # fake DRA+ encoder add-on libraries (good, no function, no encoder, fails midway, bad unit) for the CDR encoder hook test; the real one is the user's own build
+  set(_draenc_fakes "")
+  foreach(v 0 1 2 3 4)
+    add_library(fake_onair_draenc${v} MODULE tests/cdr/fake_onair_draenc.c)
+    set_target_properties(fake_onair_draenc${v} PROPERTIES PREFIX "" C_VISIBILITY_PRESET hidden)
+    target_compile_definitions(fake_onair_draenc${v} PRIVATE FAKE_VARIANT=${v})
+    list(APPEND _draenc_fakes fake_onair_draenc${v})
+  endforeach()
+  if(TARGET test_cdr_dra_enc)
+    add_dependencies(test_cdr_dra_enc ${_draenc_fakes})
+    target_compile_definitions(test_cdr_dra_enc PRIVATE "FAKE_DRAENC_GOOD=\"$<TARGET_FILE:fake_onair_draenc0>\"" "FAKE_DRAENC_NOFUNC=\"$<TARGET_FILE:fake_onair_draenc1>\""
+                               "FAKE_DRAENC_NOCREATE=\"$<TARGET_FILE:fake_onair_draenc2>\"" "FAKE_DRAENC_FAILING=\"$<TARGET_FILE:fake_onair_draenc3>\""
+                               "FAKE_DRAENC_BADLEN=\"$<TARGET_FILE:fake_onair_draenc4>\"")
+  endif()
   # DTMB / TV sound in DRA: PES -> frames -> the (fake) add-on, with the TS parser and FFmpeg's demuxer on a synthetic stream
   add_executable(test_tv_dra tests/tv/test_tv_dra.cpp)
   target_link_libraries(test_tv_dra PRIVATE dect2core)
