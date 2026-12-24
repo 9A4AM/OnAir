@@ -44,8 +44,8 @@ void encode(const uint8_t bits42[6], uint8_t coded[146]) {
             bit = (bits42[byte] >> sh) & 1;
         }
         reg = (reg << 1) | (uint32_t)bit;
-        coded[2 * i] = (uint8_t)parity32(reg & kP1);
-        coded[2 * i + 1] = (uint8_t)parity32(reg & kP2);
+        coded[2 * i] = (uint8_t)bits::parity32(reg & kP1);
+        coded[2 * i + 1] = (uint8_t)bits::parity32(reg & kP2);
     }
 }
 void symbolsFor(const uint8_t bits42[6], int tone[146]) {

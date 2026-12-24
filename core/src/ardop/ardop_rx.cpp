@@ -17,6 +17,7 @@
 #include <vector>
 #include "dect2/common/mathconst.h"
 #include "dect2/common/str.h"
+#include "dect2/common/timecompat.h"
 
 namespace dect2 {
 
@@ -34,8 +35,6 @@ constexpr int kHeaderSyms = 10;
 constexpr int kHeaderSamples = kHeaderSyms * kWin;
 constexpr double kLead1 = 1475, kLead2 = 1525;
 constexpr double kMaxDist = 0.45;         // soft distance of the frame type above which the header is rejected
-
-double nowUtc() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 
 // magnitude of the tone f (Hz) over len samples from the start of the window
 double toneMag(const float* ring, int64_t start, int len, double f) {
@@ -158,7 +157,7 @@ struct ArdopReceiver::Impl {
         std::fill(&f2[0][0], &f2[0][0] + kNumHyp * kHist, 0.f);
         hopCount = 0; st = Search; skipUntil = 0;
         nIn = 0; nextReport = 0; power = 0; nPower = 0;
-        t0 = nowUtc();
+        t0 = systemNowSec();
         lastFrameSec = -1e9;
         { std::lock_guard<std::mutex> lk(mu); pub.inputRate = curRate; }
         changed = true;

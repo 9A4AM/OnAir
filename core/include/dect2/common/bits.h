@@ -29,6 +29,10 @@ inline int popcount(uint64_t v) { return std::popcount(v); }
 // Parity (xor of all bits): 1 when the number of set bits is odd.
 inline int parity(uint32_t v) { return std::popcount(v) & 1; }
 inline int parity(uint64_t v) { return std::popcount(v) & 1; }
+// The same with the width in the name, for callers whose argument is narrower or wider than the field that is counted.
+inline int popcount32(uint32_t v) { return popcount(v); }
+inline int popcount64(uint64_t v) { return popcount(v); }
+inline int parity32(uint32_t v) { return parity(v); }
 // Parity of the low n bits of v (n <= 32).
 inline int parityLow(uint32_t v, int n) { return std::popcount(n >= 32 ? v : (v & ((1u << n) - 1u))) & 1; }
 

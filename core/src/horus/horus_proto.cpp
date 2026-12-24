@@ -3,6 +3,7 @@
 // (LGPL-2.1, David Rowe and Tomas Haerdin), see THIRD_PARTY.md. No code was copied.
 #include "dect2/horus/horus_proto.h"
 #include "dect2/common/endian.h"
+#include "dect2/common/bits.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -46,7 +47,6 @@ struct GolayTable {
 };
 const GolayTable& golayTable() { static const GolayTable t; return t; }
 
-int popcount(uint32_t v) { int n = 0; while (v) { v &= v - 1; n++; } return n; }
 inline int getBitLsb(const uint8_t* b, int i) { return (b[i >> 3] >> (i & 7)) & 1; }
 inline void setBitLsb(uint8_t* b, int i, int v) { if (v) b[i >> 3] |= uint8_t(1u << (i & 7)); else b[i >> 3] &= uint8_t(~(1u << (i & 7))); }
 inline int getBitMsb(const uint8_t* b, int i) { return (b[i >> 3] >> (7 - (i & 7))) & 1; }
@@ -84,7 +84,7 @@ uint32_t golayEncode(uint32_t data12) {
 uint32_t golayDecode(uint32_t w, int* corrected) {
     w &= 0x7FFFFF;
     const uint32_t e = golayTable().err[syndrome(w)];
-    if (corrected) *corrected = e == 0xFFFFFFFF ? 0 : popcount(e);
+    if (corrected) *corrected = e == 0xFFFFFFFF ? 0 : bits::popcount32(e);
     if (e != 0xFFFFFFFF) w ^= e;
     return w >> 11;
 }

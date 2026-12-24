@@ -10,6 +10,7 @@
 #include <deque>
 #include "dect2/common/diag.h"
 #include "dect2/common/endian.h"
+#include "dect2/common/bits.h"
 #include "dect2/mobitex/mobitex_fec.h"
 
 namespace dect2 {
@@ -18,7 +19,6 @@ namespace cubesat {
 namespace {
 
 inline int par(uint32_t v) { v ^= v >> 16; v ^= v >> 8; v ^= v >> 4; v ^= v >> 2; v ^= v >> 1; return (int)(v & 1u); }
-inline int popc64(uint64_t v) { return __builtin_popcountll(v); }
 
 // the two outputs of the code for a 7 bit register (newest bit lowest): bit 0 the first symbol, bit 1 the second
 inline int convOut(int kind, unsigned reg) {
@@ -612,7 +612,7 @@ struct SyncScan {
         pos++;
         sh = (sh << 1) | (s > 0 ? 1u : 0u);
         if (pos >= (uint64_t)len && pos >= skipUntil) {
-            const int e = popc64((sh ^ sync) & mask);
+            const int e = bits::popcount64((sh ^ sync) & mask);
             if (e <= maxErr || len - e <= maxErr) {
                 if (pend.size() >= 4096) pend.pop_front();
                 pend.push_back({pos, e > maxErr, need, early == nullptr});

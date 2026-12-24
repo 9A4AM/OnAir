@@ -3,6 +3,7 @@
 
 // CIS HF modes receiver and engine test signal (see cishf_rx.h).
 #include "dect2/cishf/cishf_rx.h"
+#include "dect2/common/timecompat.h"
 #include "dect2/cishf/cishf_dsp.h"
 #include "dect2/cishf/cishf_tel.h"
 #include "dect2/marine/marine_dsp.h"
@@ -17,7 +18,6 @@ namespace dect2 {
 
 namespace {
 constexpr double kPi = 3.14159265358979323846;
-double nowUtc() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 
 // 24 kHz -> 12 kHz complex: windowed-sinc low-pass at 5.6 kHz, every second output
 class Half {
@@ -105,7 +105,7 @@ struct CisHfReceiver::Impl {
         });
         if (fb > 0 || fs > 0) dec->setForced(fb, fs);
         nIn = 0; n12 = 0; nextReport = 0; secPow = 0; secN = 0; levelDb = -200;
-        t0 = nowUtc();
+        t0 = systemNowSec();
         { std::lock_guard<std::mutex> lk(mu); pub.inputRate = curRate; }
         changed = true;
         if (cb && curRate > 0) {

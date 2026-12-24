@@ -1,6 +1,7 @@
 // MIL-STD-188-110B/C Appendix C high-rate serial tone (STANAG 4539 waveform): receiver and test generator; see hfu_hdr.h.
 // Clean-room from the text of MIL-STD-188-110B Appendix C (C.5.1 to C.5.4).
 #include "dect2/hfutil/hfu_hdr.h"
+#include "dect2/common/bits.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -131,7 +132,6 @@ std::vector<float> rrc() {
     return h;
 }
 
-inline int par(uint32_t v) { return __builtin_parity(v); }
 }  // namespace
 
 int hdrBitsPerSymbol(int bps) { switch (bps) { case 3200: return 2; case 4800: return 3; case 6400: return 4; case 8000: return 5; case 9600: case 12800: return 6; default: return 0; } }
@@ -172,7 +172,7 @@ std::vector<uint8_t> hdrEncodeBlock(const std::vector<uint8_t>& in, int bps, int
     for (int k = 0; k < K; k++) {
         const uint8_t u = in[(size_t)((k + 6) % K)];
         r = (r >> 1) | ((uint32_t)u << 6);
-        const uint8_t t1 = (uint8_t)par(r & 0b1011011u), t2 = (uint8_t)par(r & 0b1111001u);
+        const uint8_t t1 = (uint8_t)bits::parity32(r & 0b1011011u), t2 = (uint8_t)bits::parity32(r & 0b1111001u);
         // puncturing 1 1 1 0 0 1 (C.5.3.2.3)
         if (k % 3 == 0) { coded.push_back(t1); coded.push_back(t2); }
         else if (k % 3 == 1) coded.push_back(t1);

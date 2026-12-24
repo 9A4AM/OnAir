@@ -3,6 +3,7 @@
 
 // W1A voiceband modes receiver and engine test signal (see w1a_rx.h).
 #include "dect2/common/incognito.h"
+#include "dect2/common/timecompat.h"
 #include "dect2/w1a/w1a_rx.h"
 #include "dect2/w1a/w1a_dsp.h"
 #include "dect2/w1a/w1a_tel.h"
@@ -19,7 +20,6 @@ namespace dect2 {
 
 namespace {
 constexpr double kPi = 3.14159265358979323846;
-double nowUtc() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 
 // 24 kHz -> 12 kHz complex: windowed-sinc low-pass at 5.6 kHz, every second output
 class Half {
@@ -148,7 +148,7 @@ struct W1aReceiver::Impl {
         dec->setAudioSink([this](const float* x, size_t n) { if (wav.isOpen()) wav.write(x, n); });
         if (fc > 0) dec->setForced(fc);
         nIn = 0; n12 = 0; nextReport = 0; secPow = 0; secN = 0; levelDb = -200;
-        t0 = nowUtc();
+        t0 = systemNowSec();
         { std::lock_guard<std::mutex> lk(mu); pub.inputRate = curRate; }
         changed = true;
         if (cb && curRate > 0) {

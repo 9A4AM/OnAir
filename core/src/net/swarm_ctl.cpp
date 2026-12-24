@@ -5,6 +5,7 @@
 #include "dect2/net/swarm_ctl.h"
 #include "dect2/common/str.h"
 #include "dect2/common/endian.h"
+#include "dect2/common/timecompat.h"
 #include "dect2/mesh/mesh_crypto.h"
 #include "dect2/net/swarm_net.h"
 #include "tcp_client.h"
@@ -20,8 +21,6 @@
 
 namespace dect2::swarm {
 namespace {
-
-int64_t steadyMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 void derive(const std::string& token, const std::string& label, const std::string& nc, const std::string& ns, uint8_t out[32]) {
     std::string m = label + "|" + nc + "|" + ns;
@@ -475,7 +474,7 @@ struct SwarmCtlServer::Impl {
                 std::string reply;
                 {
                     std::lock_guard<std::mutex> g(mu);
-                    reply = pair.handle(line, peer, steadyMs());
+                    reply = pair.handle(line, peer, steadyNowMs());
                 }
                 // the token goes into the book before the OK is sent: the client may open its session the moment it reads the OK
                 const bool ok = reply.compare(0, 11, "OAPAIR1 OK ") == 0;
@@ -517,7 +516,7 @@ struct SwarmCtlServer::Impl {
             std::string tok2;
             { std::lock_guard<std::mutex> g(mu); if (!book.findByKeyId(w[2], tok2)) break; st.requests++; }   // revoked while connected: end it
             std::string reply;
-            if (!rl.allow(steadyMs())) reply = "ERR rate limited";
+            if (!rl.allow(steadyNowMs())) reply = "ERR rate limited";
             else { std::lock_guard<std::mutex> g(hostMu); reply = runCommand(host, plain); }
             if (reply.size() > kMaxPlain) reply = "ERR reply too large";
             std::string out = frameWithLength(sess.seal(reply));
@@ -592,7 +591,7 @@ CtlServerStatus SwarmCtlServer::status() const { std::lock_guard<std::mutex> g(p
 std::string SwarmCtlServer::startPairing() {
     std::string code = newPairingCode(systemRandom());
     std::lock_guard<std::mutex> g(p_->mu);
-    p_->pair.offer(code, steadyMs());
+    p_->pair.offer(code, steadyNowMs());
     return code;
 }
 void SwarmCtlServer::cancelPairing() { std::lock_guard<std::mutex> g(p_->mu); p_->pair.cancel(); }

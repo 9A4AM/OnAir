@@ -3,6 +3,7 @@
 
 // QO-100 narrowband: signal tracker, SSB conversation manager and callsign finder (qo100_auto.h).
 #include "dect2/qo100/qo100_auto.h"
+#include "dect2/dsp/scalar_math.h"
 #include "dect2/qo100/qo100_dsp.h"
 #include <algorithm>
 #include <cctype>
@@ -36,12 +37,6 @@ constexpr double kHistSec = 60;
 constexpr double kHoldSec = 150;          // an inactive signal is remembered this long (FT8 stations come back every few slots)
 constexpr float kDetectDb = 8;            // over the floor
 constexpr size_t kMaxTracks = 64;
-
-double median(std::vector<double> v) {
-    if (v.empty()) return 0;
-    std::nth_element(v.begin(), v.begin() + (long)(v.size() / 2), v.end());
-    return v[v.size() / 2];
-}
 
 struct Run { int a = 0, b = 0, pk = 0; double lo = 0, hi = 0, rf = 0, powDb = -200; float peakDb = -200; };
 
@@ -94,7 +89,7 @@ struct Qo100Tracker::Impl {
         Qo100Track& t = r.t;
         const double age = now - t.firstSec;
         std::vector<double> w(r.widths.begin(), r.widths.end());
-        const double wd = median(w);
+        const double wd = dsp::upperMedian(w);
         // duty over the last 30 s, the level spread of the frames with the signal (dB), the spread of the power including the gaps (10 s), key flips
         int nOn = 0, nAll = 0, flips = 0, n10 = 0;
         double p1 = 0, p2 = 0;
@@ -114,7 +109,7 @@ struct Qo100Tracker::Impl {
         for (size_t i = 1; i < r.lev.size(); i++)
             if (r.lev[i].first >= now - 20 && r.lev[i].first - r.lev[i - 1].first < 0.16) { const double d = (double)r.lev[i].second - r.lev[i - 1].second; rd += d * d; rn++; ad.push_back(std::fabs(d)); }
         const double jit = rn >= 10 ? std::sqrt(rd / rn) : 0;
-        const bool steady = rn < 10 || median(ad) < 0.9;
+        const bool steady = rn < 10 || dsp::upperMedian(ad) < 0.9;
         int cls = kQoUnknown;
         if (nearBeacon(t.rfHz)) cls = kQoBeacon;
         else {
@@ -132,7 +127,7 @@ struct Qo100Tracker::Impl {
                 }
                 if (per.empty()) per.push_back(0);
                 if (len.empty()) len.push_back(0);
-                const double P = median(per), L = median(len);
+                const double P = dsp::upperMedian(per), L = dsp::upperMedian(len);
                 auto mult = [&](double slot) { const double k = std::round(P / slot); return k >= 1 && k <= 10 && std::fabs(P - k * slot) < 1.0 + 0.1 * k; };
                 const bool strong = len.size() >= 3 || (std::fabs(P - 15) < 0.8 && L > 10.5 && L < 14.2);
                 if (L >= 8 && L <= 14.8 && mult(15) && strong) slot15 = true;
@@ -368,7 +363,7 @@ struct Qo100Conversations::Impl {
         if (v.spFrames.size() >= 6) {
             std::vector<double> lo; std::vector<double> lv;
             for (auto& f : v.spFrames) { lo.push_back(f.first); lv.push_back(f.second); }
-            const double l = median(lo); const float e = (float)median(lv);
+            const double l = dsp::upperMedian(lo); const float e = (float)dsp::upperMedian(lv);
             bool hit = false;
             for (Cluster& k : v.clusters)
                 if (std::fabs(k.lo - l) < 120 && std::fabs(k.lev - e) < 3.5f) { k.lo += (l - k.lo) / (k.n + 1); k.lev += (e - k.lev) / (k.n + 1); k.n++; hit = true; break; }

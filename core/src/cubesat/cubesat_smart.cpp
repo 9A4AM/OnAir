@@ -4,6 +4,7 @@
 // Smart CubeSat decoder: see cubesat_smart.h.
 #include "dect2/cubesat/cubesat_smart.h"
 #include "dect2/common/str.h"
+#include "dect2/common/timecompat.h"
 #include "cubesat_blind.h"
 #include "dect2/dsp/carrierfind.h"
 #include <algorithm>
@@ -21,8 +22,6 @@ namespace {
 
 constexpr double kProbeSec = 1.5;
 constexpr size_t kPacketsMax = 2000;
-
-double wallUnix() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 
 uint64_t hashBytes(const std::vector<uint8_t>& d) {
     uint64_t h = 1469598103934665603ULL;
@@ -120,7 +119,7 @@ struct SmartCubesat::Impl {
 
     double nowUnix() const {
         if (simStart > 0) return simStart + sampleT;
-        return wall ? wallUnix() : 0.0;
+        return wall ? systemNowSec() : 0.0;
     }
     bool timeKnown() const { return simStart > 0 || wall; }
 
@@ -250,7 +249,7 @@ struct SmartCubesat::Impl {
         recent.push_back({h, nowT});
         SmartPacket p;
         p.timeSec = nowT;
-        p.wallTime = wall && simStart <= 0 ? (int64_t)wallUnix() : simStart > 0 ? (int64_t)(simStart + nowT) : 0;
+        p.wallTime = wall && simStart <= 0 ? (int64_t)systemNowSec() : simStart > 0 ? (int64_t)(simStart + nowT) : 0;
         p.freqHz = t.freqHz;
         p.mod = f.mod; p.baud = f.baud;
         p.framing = f.framingName; p.how = f.how; p.rsErrors = f.rsErrors; p.framingId = f.framing;

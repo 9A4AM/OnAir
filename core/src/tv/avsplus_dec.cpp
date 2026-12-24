@@ -14,6 +14,7 @@
 #include <set>
 #include "dect2/common/diag.h"
 #include "dect2/common/str.h"
+#include "dect2/common/timecompat.h"
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavutil/frame.h>
@@ -79,8 +80,6 @@ LibState& S(const std::string& key = std::string()) {
     if (!slot) { slot = std::make_unique<LibState>(); slot->fixedName = key; slot->dir = gTestDir; }
     return *slot;
 }
-
-double nowSec() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 std::string wantedName(const LibState& s) {
     if (!s.fixedName.empty()) return s.fixedName;
@@ -202,7 +201,7 @@ bool avsPlusAbiOk(unsigned v) { const unsigned major = v >> 16; return major >= 
 AvsPlusLibInfo avsPlusLibrary(bool rescan) {
     LibState& s = S();
     std::lock_guard<std::mutex> lk(s.mu);
-    if (!s.searched || rescan) { doSearch(s); s.searched = true; s.lastPoll = nowSec(); }
+    if (!s.searched || rescan) { doSearch(s); s.searched = true; s.lastPoll = steadyNowSec(); }
     return s.info;
 }
 
@@ -210,7 +209,7 @@ bool avsPlusPoll(double minIntervalSec) {
     LibState& s = S();
     std::lock_guard<std::mutex> lk(s.mu);
     if (s.searched && s.info.hasDecoder) return true;
-    const double t = nowSec();
+    const double t = steadyNowSec();
     if (!s.searched || t - s.lastPoll >= minIntervalSec) { doSearch(s); s.searched = true; s.lastPoll = t; }
     return s.info.hasDecoder;
 }
@@ -429,8 +428,8 @@ bool AvsPlusDecoder::receive(AvsPicture& out) {
 bool addonDecoderAvailable(const std::string& name) {
     LibState& s = S(name);
     std::lock_guard<std::mutex> lk(s.mu);
-    if (!s.searched) { doSearch(s); s.searched = true; s.lastPoll = nowSec(); }
-    else if (!s.info.hasDecoder && nowSec() - s.lastPoll >= 3.0) { doSearch(s); s.lastPoll = nowSec(); }
+    if (!s.searched) { doSearch(s); s.searched = true; s.lastPoll = steadyNowSec(); }
+    else if (!s.info.hasDecoder && steadyNowSec() - s.lastPoll >= 3.0) { doSearch(s); s.lastPoll = steadyNowSec(); }
     return s.info.hasDecoder;
 }
 

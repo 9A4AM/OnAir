@@ -176,7 +176,6 @@ struct PskReporter::Impl {
     int64_t lastTemplates = 0;
     sock_t sock = kBadSock; sockaddr_in to{};
     std::string toHost; int toPort = 0;
-    static int64_t nowSec() { return dect2::unixNow(); }
     bool credsOk() const { return pskr::validCallsign(cfg.call) && pskr::validLocator(cfg.locator); }
     void closeSock() { if (sock != kBadSock) sockClose(sock); sock = kBadSock; toHost.clear(); }
     bool openSock() {
@@ -214,7 +213,7 @@ struct PskReporter::Impl {
             cv.wait_for(lk, std::chrono::seconds(2));
             if (quit) break;
             if (!cfg.on) continue;
-            const int64_t now = nowSec();
+            const int64_t now = unixNow();
             if (bat.due(now)) flush(now);
         }
     }
@@ -275,7 +274,7 @@ void PskReporter::spot(const char* mode, double audioHz, float snrDb, const std:
     pskr::Spot s;
     s.call = c; s.mode = mode; s.freqHz = (uint32_t)std::max(0.0, dial + audioHz + 0.5); s.snr = (int)std::lround(snrDb);
     if (pskr::validLocator(grid)) s.locator = grid;
-    const int64_t now = Impl::nowSec();
+    const int64_t now = unixNow();
     s.time = (startUnix > 0 && startUnix <= now && now - startUnix < 3600) ? startUnix : now;   // a slot start from a sane clock, else now
     Impl& p = *impl_;
     std::lock_guard<std::mutex> lk(p.mu);

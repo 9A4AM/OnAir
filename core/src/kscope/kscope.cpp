@@ -3,6 +3,7 @@
 
 #include "dect2/kscope/kscope.h"
 #include "dect2/common/endian.h"
+#include "dect2/common/timecompat.h"
 #include "dect2/esp32/esp32_port.h"
 #include <algorithm>
 #include <chrono>
@@ -14,7 +15,6 @@ namespace kscope {
 
 namespace {
 uint32_t tenHz(double hz) { return (uint32_t)std::llround(std::max(0.0, hz) / 10.0); }
-double nowSec() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 }  // namespace
 
 std::vector<uint8_t> frame(uint8_t type, const std::vector<uint8_t>& payload) {
@@ -100,7 +100,7 @@ bool Scope::open(std::unique_ptr<esp32::SerialPort> port) {
     port_ = std::move(port);
     run_ = true;
     send(helloFrame());
-    lastAlive_ = nowSec();
+    lastAlive_ = steadyNowSec();
     th_ = std::thread([this] { reader(); });
     return true;
 }
@@ -141,7 +141,7 @@ void Scope::reader() {
             for (size_t k = 0; k < m.dbm.size(); k++) { const size_t i = (size_t)m.first + k; if (i < sw_.dbm.size()) sw_.dbm[i] = m.dbm[k]; }
             if (m.last) sw_.sweeps++;
         }
-        if (nowSec() - lastAlive_ > 2.0) { send(aliveFrame()); lastAlive_ = nowSec(); }   // the radio stops when it hears nothing for 5 s
+        if (steadyNowSec() - lastAlive_ > 2.0) { send(aliveFrame()); lastAlive_ = steadyNowSec(); }   // the radio stops when it hears nothing for 5 s
     }
 }
 

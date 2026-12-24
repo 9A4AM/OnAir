@@ -4,6 +4,7 @@
 // RS41 frame decoder and builder (see sonde_rs41.h for the sources).
 #include "dect2/sonde/sonde_rs41.h"
 #include "dect2/common/endian.h"
+#include "dect2/common/bits.h"
 #include "dect2/sonde/sonde_geo.h"
 #include <algorithm>
 #include <cmath>
@@ -164,8 +165,6 @@ const uint64_t kHeaderBits = [] {      // first bit sent in the top bit
     }
     return v;
 }();
-
-int popcnt64(uint64_t v) { return __builtin_popcountll(v); }
 
 } // namespace
 
@@ -457,7 +456,7 @@ void Rs41Decoder::push(const uint8_t* sym, size_t n, double timeSec, std::vector
         const uint8_t bit = sym[i] & 1;
         s.sr = (s.sr << 1) | bit;
         if (!s.collecting) {
-            const int dn = popcnt64(s.sr ^ kHeaderBits), di = popcnt64(s.sr ^ ~kHeaderBits);
+            const int dn = bits::popcount64(s.sr ^ kHeaderBits), di = bits::popcount64(s.sr ^ ~kHeaderBits);
             if (dn <= 1 || di <= 1) {
                 s.collecting = true;
                 s.inverted = di < dn;

@@ -6,6 +6,7 @@
 #include "dect2/net/swarm_net.h"
 #include "dect2/common/diag.h"
 #include "dect2/common/str.h"
+#include "dect2/common/timecompat.h"
 #include "netcompat.h"
 #include <algorithm>
 #include <chrono>
@@ -45,7 +46,6 @@ void setNonBlocking(sock_t s, bool nb) {
 bool waitFd(sock_t s, bool write, int ms) {
     return sockWait(s, write, ms) > 0;
 }
-int64_t nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 }   // namespace
 
 bool parseHttpUrl(const std::string& u, Url& out) {
@@ -225,7 +225,7 @@ int httpExchange(const std::string& host, int port, const std::string& request, 
     if (inet_pton(AF_INET, host.c_str(), &to.sin_addr) != 1) { err = "not an IPv4 address"; return 0; }
     sock_t s = socket(AF_INET, SOCK_STREAM, 0);
     if (s == kBadSock) { err = "cannot open a socket"; return 0; }
-    const int64_t end = nowMs() + timeoutMs;
+    const int64_t end = steadyNowMs() + timeoutMs;
     setNonBlocking(s, true);
     int rc = dect2::netgate::connect(s, (sockaddr*)&to, sizeof to);
     if (rc != 0 && !waitFd(s, true, timeoutMs)) { sockClose(s); err = "the device did not answer"; return 0; }
@@ -242,7 +242,7 @@ int httpExchange(const std::string& host, int port, const std::string& request, 
     std::string raw;
     char buf[4096];
     while (raw.size() < (2u << 20)) {
-        const int64_t left = end - nowMs();
+        const int64_t left = end - steadyNowMs();
         if (left <= 0 || !waitFd(s, false, (int)left)) break;
         long long n = sockRecv(s, buf, sizeof buf);
         if (n <= 0) break;
@@ -277,9 +277,9 @@ struct Caster::Impl {
                 sockaddr_in to{}; to.sin_family = AF_INET; to.sin_port = htons(1900); inet_pton(AF_INET, "239.255.255.250", &to.sin_addr);
                 sockSendTo(s, q.data(), q.size(), to);
             }
-            const int64_t end = nowMs() + 3000;
-            while (nowMs() < end && seen.size() < 32) {
-                if (!waitFd(s, false, (int)std::max<int64_t>(1, end - nowMs()))) break;
+            const int64_t end = steadyNowMs() + 3000;
+            while (steadyNowMs() < end && seen.size() < 32) {
+                if (!waitFd(s, false, (int)std::max<int64_t>(1, end - steadyNowMs()))) break;
                 char b[4096]; sockaddr_in from{}; socklen_t fl = sizeof from;
 #ifdef _WIN32
                 int n = recvfrom(s, b, (int)sizeof b, 0, (sockaddr*)&from, &fl);

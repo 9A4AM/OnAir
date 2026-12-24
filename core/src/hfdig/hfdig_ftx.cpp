@@ -6,6 +6,7 @@
 // (non-coherent likelihoods) -> LDPC / CRC (FT) or deinterleaving and Fano (WSPR) -> the message; each decoded signal is rebuilt and
 // subtracted from the slot, and the search runs again on what is left.
 #include "dect2/common/thread_name.h"
+#include "dect2/common/timecompat.h"
 #include "dect2/hfdig/hfdig_ftx.h"
 #include "dect2/net/pskreporter.h"
 #include "dect2/net/wsprnet.h"
@@ -282,10 +283,6 @@ namespace {
 
 using namespace ftx;
 using cd = std::complex<double>;
-
-double nowSystemUtc() {
-    return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
-}
 
 // ---------------------------------------------------------------- 8 kHz -> the mode rates (polyphase, L / M)
 class Resampler {
@@ -1283,7 +1280,7 @@ struct HfdigFtx::Impl {
     double clockNow() {
         std::function<double()> f;
         { std::lock_guard<std::mutex> lk(setMu); f = wall; }
-        return f ? f() : nowSystemUtc();
+        return f ? f() : systemNowSec();
     }
 
     void resetState() {

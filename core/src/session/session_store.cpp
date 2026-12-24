@@ -6,6 +6,7 @@
 #include "dect2/common/diag.h"
 #include "dect2/session/record_rules.h"
 #include "dect2/common/thread_name.h"
+#include "dect2/common/timecompat.h"
 #include "dect2/session/retention.h"
 #include <algorithm>
 #include <array>
@@ -42,7 +43,6 @@ namespace {
 
 int64_t wallMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 int64_t steadyNs() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-double steadySec() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 fs::path pathOf(const std::string& s) { return fs::path(reinterpret_cast<const char8_t*>(s.c_str())); }
 std::string strOf(const fs::path& p) { const auto u = p.u8string(); return std::string(reinterpret_cast<const char*>(u.c_str()), u.size()); }
@@ -270,7 +270,7 @@ struct SessionStore::Impl {
         if (!e->wants(fam)) return;
         // at most perSec per second per mode: a token bucket
         Bucket& b = buckets[s.mode];
-        const double now = steadySec();
+        const double now = steadyNowSec();
         if (b.last == 0) { b.tokens = perSec; b.last = now; }
         b.tokens = std::min<double>(perSec, b.tokens + (now - b.last) * perSec);
         b.last = now;
@@ -289,7 +289,7 @@ struct SessionStore::Impl {
     // ------------------------------------------------------------ database
     void ensureTx() {
         if (!db.isOpen()) return;
-        if (!db.inTx()) { if (db.beginTx()) txDeadline = steadySec() + cfg.commitMs / 1000.0; else dbErrors++; }
+        if (!db.inTx()) { if (db.beginTx()) txDeadline = steadyNowSec() + cfg.commitMs / 1000.0; else dbErrors++; }
     }
 
     void commit() {
@@ -436,7 +436,7 @@ struct SessionStore::Impl {
         { std::lock_guard<std::mutex> lk(setMu); l = limits; }
         db.prune(l, wallMs());
         opsSincePrune = 0;
-        nextPrune = steadySec() + cfg.pruneEverySec;
+        nextPrune = steadyNowSec() + cfg.pruneEverySec;
         for (int i = 0; i < kGens; i++) gens[i].fetch_add(1);
         genAll.fetch_add(1);
     }
@@ -452,7 +452,7 @@ struct SessionStore::Impl {
             uint64_t flushTarget = 0;
             {
                 std::unique_lock<std::mutex> lk(qmu);
-                double wait = txOps > 0 ? std::max(0.001, txDeadline - steadySec()) : 0.25;
+                double wait = txOps > 0 ? std::max(0.001, txDeadline - steadyNowSec()) : 0.25;
                 qcv.wait_for(lk, std::chrono::duration<double>(wait), [&] { return stopReq || (!paused && (!q.empty() || flushReq || pruneReq.load())); });
                 if (stopReq) paused = false;
                 if (!paused) batch.swap(q);
@@ -461,7 +461,7 @@ struct SessionStore::Impl {
                 if (doFlush) { flushReq = false; flushTarget = flushIssued; }
             }
             if (!batch.empty()) applyBatch(batch);
-            const double now = steadySec();
+            const double now = steadyNowSec();
             if (db.isOpen()) {
                 if (!recovered && now >= nextRecoverTry) {
                     const int n = db.recoverOrphans(wallMs(), startedMs, cfg.orphanStaleMs);
@@ -581,7 +581,7 @@ bool SessionStore::openAt(const std::string& dbPath, const StoreConfig& cfg, std
     I.txOps = 0;
     I.recovered = false;
     I.nextHeartbeat = I.nextPrune = 0;
-    I.nextPrune = steadySec() + I.cfg.pruneEverySec;
+    I.nextPrune = steadyNowSec() + I.cfg.pruneEverySec;
     I.opsSincePrune = 0;
     I.buckets.clear();
     I.rqStop = false;

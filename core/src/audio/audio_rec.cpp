@@ -23,12 +23,12 @@
 #include <vector>
 #include "dect2/common/diag.h"
 #include "dect2/common/endian.h"
+#include "dect2/common/timecompat.h"
 
 namespace dect2 {
 
 namespace {
 constexpr size_t kRingFrames = 1u << 19;   // 10 s at 48 kHz: rides over a disk that stalls for a while
-int64_t nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 }  // namespace
 
 struct AudioRecorder::Impl {
@@ -318,7 +318,7 @@ AudioRecStats AudioRecorder::stats() const {
 
 void AudioRecorder::push(const void* src, const float* stereo, int frames, int rate) {
     Impl& s = *p_;
-    const int64_t now = nowMs();
+    const int64_t now = steadyNowMs();
     const void* o = s.owner.load(std::memory_order_relaxed);
     if (o != src) {
         if (o && now - s.lastMs.load(std::memory_order_relaxed) < 2000) return;   // another output is the source
