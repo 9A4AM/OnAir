@@ -13,6 +13,7 @@
 #include "../net/tcp_client.h"
 #include "dect2/common/diag.h"
 #include "dect2/common/str.h"
+#include "dect2/common/endian.h"
 #include "../net/ws_client.h"
 #include "native_common.h"
 #include "dect2/net/netradio.h"
@@ -42,8 +43,6 @@ bool splitHostPort(const std::string& a, std::string& host, int& port) {
     port = atoi(a.c_str() + c + 1);
     return port > 0 && port < 65536;
 }
-
-uint32_t rd32(const unsigned char* p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
 
 // what the server said about itself in its initialization commands
 struct TciInfo {
@@ -253,7 +252,7 @@ protected:
             }
             // binary: the 64-byte header, then the samples; only the IQ stream (type 0) of the receiver we started
             if (m.size() < kHeader) { bad++; continue; }
-            const uint32_t recv = rd32(&m[0]), srate = rd32(&m[4]), fmt = rd32(&m[8]), length = rd32(&m[20]), type = rd32(&m[24]), ch = rd32(&m[28]);
+            const uint32_t recv = endian::loadLe32(&m[0]), srate = endian::loadLe32(&m[4]), fmt = endian::loadLe32(&m[8]), length = endian::loadLe32(&m[20]), type = endian::loadLe32(&m[24]), ch = endian::loadLe32(&m[28]);
             if (type != 0 || recv != (uint32_t)rx_) continue;
             if ((ch != 2 && ch != 0) || fmt > 3) { bad++; continue; }   // channels 0: a server that leaves it out (IQ is always two)
             const size_t bps = fmt == 0 ? 2 : fmt == 1 ? 3 : 4;
@@ -269,8 +268,8 @@ protected:
                     const unsigned char* q = b + (2 * k + c) * bps;
                     if (fmt == 0) v[c] = (int16_t)(q[0] | q[1] << 8) / 32768.f;
                     else if (fmt == 1) v[c] = (int32_t)((uint32_t)q[0] << 8 | (uint32_t)q[1] << 16 | (uint32_t)q[2] << 24) / 2147483648.f;   // sign comes from the top byte
-                    else if (fmt == 2) v[c] = (int32_t)rd32(q) / 2147483648.f;
-                    else { const uint32_t u = rd32(q); float f; memcpy(&f, &u, 4); v[c] = std::isfinite(f) ? f : 0.f; }
+                    else if (fmt == 2) v[c] = (int32_t)endian::loadLe32(q) / 2147483648.f;
+                    else { const uint32_t u = endian::loadLe32(q); float f; memcpy(&f, &u, 4); v[c] = std::isfinite(f) ? f : 0.f; }
                 }
                 conv_[k] = cf32(v[0], v[1]);
             }

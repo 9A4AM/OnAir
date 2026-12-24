@@ -3,6 +3,7 @@
 
 #include "dect2/codec/codec_import.h"
 #include "dect2/common/str.h"
+#include "dect2/common/endian.h"
 #include "dect2/codec/optional_libs.h"
 #include <cctype>
 #include <cstdint>
@@ -45,8 +46,7 @@ bool soSuffix(const std::string& lower) {
 }
 
 unsigned rd16(const unsigned char* p) { return p[0] | (p[1] << 8); }
-uint32_t rd32(const unsigned char* p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
-uint64_t rd64(const unsigned char* p) { return (uint64_t)rd32(p) | ((uint64_t)rd32(p + 4) << 32); }
+uint64_t rd64(const unsigned char* p) { return (uint64_t)endian::loadLe32(p) | ((uint64_t)endian::loadLe32(p + 4) << 32); }
 
 // a NUL-terminated string at `off` inside [0, size); false when it runs off the end
 bool cstrAt(const unsigned char* d, size_t size, uint64_t off, std::string& out) {
@@ -102,7 +102,7 @@ ElfDeps elfDeps(const unsigned char* d, size_t n) {
     bool haveDyn = false;
     for (unsigned i = 0; i < phnum; ++i) {
         const unsigned char* ph = d + phoff + (uint64_t)i * phentsize;
-        const uint32_t type = rd32(ph);
+        const uint32_t type = endian::loadLe32(ph);
         const uint64_t off = rd64(ph + 8), vaddr = rd64(ph + 16), filesz = rd64(ph + 32);
         if (type == 3) { if (!cstrAt(d, n, off, r.interp)) r.interp.clear(); }                         // PT_INTERP
         else if (type == 1) loads.push_back({vaddr, off, filesz});                                      // PT_LOAD

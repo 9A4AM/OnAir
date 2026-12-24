@@ -3,6 +3,7 @@
 
 // Smart CubeSat decoder: see cubesat_smart.h.
 #include "dect2/cubesat/cubesat_smart.h"
+#include "dect2/common/str.h"
 #include "cubesat_blind.h"
 #include "dect2/dsp/carrierfind.h"
 #include <algorithm>
@@ -40,13 +41,6 @@ std::string isoTime(int64_t t) {
     char b[40];
     snprintf(b, sizeof b, "%04d-%02d-%02dT%02d:%02d:%02dZ", g.tm_year + 1900, g.tm_mon + 1, g.tm_mday, g.tm_hour, g.tm_min, g.tm_sec);
     return b;
-}
-
-std::string hexOf(const std::vector<uint8_t>& d) {
-    static const char* h = "0123456789abcdef";
-    std::string s;
-    for (uint8_t b : d) { s += h[b >> 4]; s += h[b & 15]; }
-    return s;
 }
 
 std::string jsonEsc(const std::string& s) {
@@ -598,7 +592,7 @@ std::string exportSatnogsJson(const std::vector<SmartPacket>& v, const std::stri
     for (auto it = v.rbegin(); it != v.rend(); ++it) {
         const SmartPacket& p = *it;
         if (p.data.empty() || p.norad <= 0) continue;
-        o += "{\"noradID\":" + std::to_string(p.norad) + ",\"source\":\"" + jsonEsc(call.empty() ? "OnAir" : call) + "\",\"timestamp\":\"" + isoTime(p.wallTime) + "\",\"frame\":\"" + hexOf(p.data) + "\",\"locator\":\"longLat\",";
+        o += "{\"noradID\":" + std::to_string(p.norad) + ",\"source\":\"" + jsonEsc(call.empty() ? "OnAir" : call) + "\",\"timestamp\":\"" + isoTime(p.wallTime) + "\",\"frame\":\"" + str::toHex(p.data, false) + "\",\"locator\":\"longLat\",";
         snprintf(b, sizeof b, "\"latitude\":%.4f,\"longitude\":%.4f,", lat, lon);
         o += b;
         o += "\"version\":\"OnAir SDR Smart CubeSat\",\"framing\":\"" + jsonEsc(p.framing) + "\"}\n";
@@ -619,7 +613,7 @@ std::string sidsForm(const SmartPacket& p, const std::string& call, double lat, 
 #endif
     char ts[40];
     snprintf(ts, sizeof ts, "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", g.tm_year + 1900, g.tm_mon + 1, g.tm_mday, g.tm_hour, g.tm_min, g.tm_sec, (int)(ms % 1000));
-    std::string hexUp = hexOf(p.data);
+    std::string hexUp = str::toHex(p.data, false);
     for (char& c : hexUp) c = (char)toupper((unsigned char)c);   // upper case, as gr-satellites sends it
     char la[32], lo[32];
     snprintf(la, sizeof la, "%.4f%c", std::fabs(lat), lat >= 0 ? 'N' : 'S');
@@ -638,7 +632,7 @@ std::string exportCsv(const std::vector<SmartPacket>& v) {
         o += "\"" + modulationText(p.mod, p.baud) + "\"," + std::to_string(p.baud) + ",\"" + jsonEsc(p.framing) + "\",\"" + jsonEsc(p.how) + "\"," + std::to_string(p.rsErrors) + ",";
         snprintf(b, sizeof b, "%.1f,", p.snrDb);
         o += b;
-        o += std::to_string(p.data.size()) + "," + hexOf(p.data) + ",\"" + jsonEsc(p.text) + "\"\n";
+        o += std::to_string(p.data.size()) + "," + str::toHex(p.data, false) + ",\"" + jsonEsc(p.text) + "\"\n";
     }
     return o;
 }

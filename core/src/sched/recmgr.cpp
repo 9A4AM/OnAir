@@ -7,6 +7,7 @@
 #include "dect2/automation/json_mini.h"
 #include "dect2/common/u8file.h"
 #include "dect2/common/str.h"
+#include "dect2/common/endian.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -50,8 +51,6 @@ int64_t fileTime(const std::string& p) {
     const auto sys = std::chrono::time_point_cast<std::chrono::seconds>(t - fs::file_time_type::clock::now() + std::chrono::system_clock::now());
     return (int64_t)sys.time_since_epoch().count();
 }
-uint32_t rd32(const unsigned char* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24); }
-uint16_t rd16(const unsigned char* p) { return (uint16_t)(p[0] | (p[1] << 8)); }
 void wr32(std::string& s, uint32_t v) { for (int i = 0; i < 4; i++) s += (char)(v >> (8 * i)); }
 void wr16(std::string& s, uint16_t v) { s += (char)v; s += (char)(v >> 8); }
 }  // namespace
@@ -426,12 +425,12 @@ bool readWavInfo(const std::string& path, WavInfo& w, std::string& err) {
     w = WavInfo();
     unsigned char c[8];
     while (fread(c, 1, 8, f) == 8) {
-        const uint32_t len = rd32(c + 4);
+        const uint32_t len = endian::loadLe32(c + 4);
         pos += 8;
         if (!memcmp(c, "fmt ", 4) && len >= 16) {
             unsigned char b[16];
             if (fread(b, 1, 16, f) != 16) break;
-            w.format = rd16(b); w.channels = rd16(b + 2); w.rate = rd32(b + 4); w.bits = rd16(b + 14);
+            w.format = endian::loadLe16(b); w.channels = endian::loadLe16(b + 2); w.rate = endian::loadLe32(b + 4); w.bits = endian::loadLe16(b + 14);
             haveFmt = true;
             if (len > 16) fseek(f, (long)(len - 16), SEEK_CUR);
         } else if (!memcmp(c, "data", 4)) {
@@ -500,8 +499,8 @@ bool convertIq(const std::string& src, const std::string& sf, const std::string&
             const unsigned char* p = ib.data() + k * (sb / 2);
             if (sf == "cs8") x = (int8_t)p[0] / 127.0f;
             else if (sf == "cu8") x = (p[0] - 127.5f) / 127.5f;
-            else if (sf == "ci16") x = (int16_t)rd16(p) / 32768.0f;
-            else { uint32_t u = rd32(p); memcpy(&x, &u, 4); }
+            else if (sf == "ci16") x = (int16_t)endian::loadLe16(p) / 32768.0f;
+            else { uint32_t u = endian::loadLe32(p); memcpy(&x, &u, 4); }
             unsigned char* q = ob.data() + k * (db / 2);
             if (df == "cs8") q[0] = (unsigned char)(int8_t)std::lround(std::max(-1.0f, std::min(1.0f, x)) * 127.0f);
             else if (df == "cu8") q[0] = (unsigned char)std::lround(std::max(-1.0f, std::min(1.0f, x)) * 127.5f + 127.5f);

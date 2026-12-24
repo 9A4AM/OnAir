@@ -16,6 +16,7 @@
 #include <mutex>
 #include <vector>
 #include "dect2/common/mathconst.h"
+#include "dect2/common/str.h"
 
 namespace dect2 {
 
@@ -51,12 +52,6 @@ double toneMag(const float* ring, int64_t start, int len, double f) {
 std::string printable(const std::vector<uint8_t>& p) {
     std::string s;
     for (uint8_t c : p) s += (c == '\n' || c == '\r') ? '\n' : (c >= 0x20 && c < 0x7F) ? (char)c : '.';
-    return s;
-}
-std::string hexOf(const std::vector<uint8_t>& p) {
-    std::string s;
-    char b[4];
-    for (size_t i = 0; i < p.size() && i < 64; i++) { snprintf(b, sizeof b, "%02X", p[i]); s += b; if (i + 1 < p.size()) s += ' '; }
     return s;
 }
 const char* kindName(ardop::Kind k) {
@@ -394,7 +389,7 @@ struct ArdopReceiver::Impl {
             cur.from = p.from; cur.to = p.to; cur.locator = p.locator;
             cur.leaderMs = p.leaderMs; cur.snrDb = p.snrDb;
             if (p.quality >= 0) cur.quality = p.quality;
-            if (!p.payload.empty()) { cur.text = printable(p.payload); cur.hex = hexOf(p.payload); }
+            if (!p.payload.empty()) { cur.text = printable(p.payload); cur.hex = str::toHex(p.payload, true, ' '); }
             curPayload = p.payload;
             if (def.kind == ardop::KData) {
                 dataOk++;

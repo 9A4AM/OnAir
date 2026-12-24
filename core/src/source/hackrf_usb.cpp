@@ -224,8 +224,6 @@ std::string serialOf(libusb_device_handle* h, const libusb_device_descriptor& d)
     return {};
 }
 
-void le32(uint8_t* p, uint32_t v) { dect2::endian::storeLe32(p, v); }
-
 // Android: the HackRF the app handed over (usb_fd.h), its descriptor wrapped into a libusb handle. libusb_close() on that handle leaves
 // the descriptor open (the app's UsbDeviceConnection owns it).
 bool openHackrfFromFd(libusb_context* ctx, const std::string& serial, Handle& dev, std::string& err) {
@@ -340,7 +338,7 @@ private:
                 const double v = f * i;
                 if (std::fabs(v - std::round(v)) < 1e-6) { div = i; hz = (uint32_t)std::llround(v); break; }
             }
-            uint8_t d[8]; le32(d, hz); le32(d + 4, div);
+            uint8_t d[8]; endian::storeLe32(d, hz); endian::storeLe32(d + 4, div);
             int r = dev_.out(kSampleRateSet, 0, 0, d, sizeof d);
             if (r < 0) return fail("set sample rate", r);
             rate_ = s.sampleRate;
@@ -354,7 +352,7 @@ private:
         }
         {   // the HackRF has no frequency correction of its own: the clock error (TuneSettings "ppm") is taken out of the frequency asked for
             const uint64_t f = (uint64_t)std::max(ppmCorrectedHz(s.centerHz, radioPpm(s)), 0.0);   // (a negative frequency cannot be sent)
-            uint8_t d[8]; le32(d, (uint32_t)(f / 1000000)); le32(d + 4, (uint32_t)(f % 1000000));
+            uint8_t d[8]; endian::storeLe32(d, (uint32_t)(f / 1000000)); endian::storeLe32(d + 4, (uint32_t)(f % 1000000));
             int r = same(sent_.hz, (int64_t)f) ? 0 : dev_.out(kSetFreq, 0, 0, d, sizeof d);
             if (r < 0) return fail("set frequency", r);
             sent_.hz = (int64_t)f;
@@ -570,7 +568,7 @@ private:
         Handle& dev; const TxTune& t;
         Ops(Handle& d, const TxTune& tt) : dev(d), t(tt) {}
         bool setRate(const TxHwPlan& p, std::string& err) override {
-            uint8_t d[8]; le32(d, p.rateNum); le32(d + 4, p.rateDiv);
+            uint8_t d[8]; endian::storeLe32(d, p.rateNum); endian::storeLe32(d + 4, p.rateDiv);
             const int r = dev.out(kSampleRateSet, 0, 0, d, sizeof d);
             if (r < 0) { err = "the HackRF refused the sample rate " + std::to_string(p.rateHz / 1e6) + " Msps (" + libusb_error_name(r) + ")"; return false; }
             return true;
@@ -583,7 +581,7 @@ private:
         }
         bool setFrequency(double hz, std::string& err) override {
             const uint64_t f = (uint64_t)hz;
-            uint8_t d[8]; le32(d, (uint32_t)(f / 1000000)); le32(d + 4, (uint32_t)(f % 1000000));
+            uint8_t d[8]; endian::storeLe32(d, (uint32_t)(f / 1000000)); endian::storeLe32(d + 4, (uint32_t)(f % 1000000));
             const int r = dev.out(kSetFreq, 0, 0, d, sizeof d);
             if (r < 0) {
                 char b[200];

@@ -20,6 +20,7 @@
 #include "../net/tcp_client.h"
 #include "dect2/common/diag.h"
 #include "dect2/common/str.h"
+#include "dect2/common/endian.h"
 #include "native_common.h"
 #include "dect2/net/netradio.h"
 #include "dect2/net/net_proto.h"
@@ -56,9 +57,7 @@ constexpr int kConnectMs = 3000, kStallMs = 3000, kAckMs = 4000, kMaxAckMs = 300
 constexpr int kPipelinePackets = 2;   // SDR++'s dsp::stream between the source and the server: a write buffer and a read buffer
 constexpr const char* kServerSourceId = "##sdrpp_server_src_sel";
 
-uint32_t le32(const unsigned char* p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
-uint16_t le16(const unsigned char* p) { return (uint16_t)(p[0] | p[1] << 8); }
-float lef32(const unsigned char* p) { float f; uint32_t u = le32(p); memcpy(&f, &u, 4); return f; }
+float lef32(const unsigned char* p) { float f; uint32_t u = endian::loadLe32(p); memcpy(&f, &u, 4); return f; }
 double lef64(const unsigned char* p) { uint64_t u = 0; for (int k = 7; k >= 0; k--) u = u << 8 | p[k]; double d; memcpy(&d, &u, 8); return d; }
 
 std::string hiddenPart(const std::string& id) { const size_t p = id.find("##"); return p == std::string::npos ? std::string() : id.substr(p + 2); }
@@ -413,7 +412,7 @@ private:
                 if (discard_ || flushing_) return;
                 if (tail_ > 0) { tail_--; return; }
             }
-            const uint16_t st = le16(b + 2);
+            const uint16_t st = endian::loadLe16(b + 2);
             const float scale = lef32(b + 4);
             const unsigned char* d = b + 8;
             const size_t bytes = n - 8;
@@ -423,7 +422,7 @@ private:
             } else if (st == 1) {
                 const float m = scale / 32768.f;
                 conv_.resize(bytes / 4);
-                for (size_t k = 0; k < conv_.size(); k++) conv_[k] = cf32((int16_t)le16(d + 4 * k) * m, (int16_t)le16(d + 4 * k + 2) * m);
+                for (size_t k = 0; k < conv_.size(); k++) conv_[k] = cf32((int16_t)endian::loadLe16(d + 4 * k) * m, (int16_t)endian::loadLe16(d + 4 * k + 2) * m);
             } else if (st == 0) {
                 const float m = scale / 128.f;
                 conv_.resize(bytes / 2);
@@ -449,7 +448,7 @@ private:
             return;
         }
         if (n < 4 || (type != kPktCommand && type != kPktAck)) return;   // VFO and FFT streams are never asked for
-        const uint32_t cmd = le32(b);
+        const uint32_t cmd = endian::loadLe32(b);
         if (type == kPktCommand) {
             if (cmd == kCmdSetSampleRate && n >= 12) {
                 const double r = lef64(b + 4);

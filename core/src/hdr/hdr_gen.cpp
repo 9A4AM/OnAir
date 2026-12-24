@@ -26,13 +26,12 @@ const HdrTestContent& hdrTestContent() { static const HdrTestContent c; return c
 
 namespace {
 uint32_t crc32(const uint8_t* p, size_t n, uint32_t c = 0xFFFFFFFFu) { return dect2::crc::lsbBytes<0xEDB88320u>(p, n, c); }   // raw register, no final inversion
-void be32(std::vector<uint8_t>& v, uint32_t x) { dect2::endian::putBe32(v, x); }
 void chunk(std::vector<uint8_t>& out, const char* type, const std::vector<uint8_t>& data) {
-    be32(out, (uint32_t)data.size());
+    endian::putBe32(out, (uint32_t)data.size());
     std::vector<uint8_t> td(type, type + 4);
     td.insert(td.end(), data.begin(), data.end());
     out.insert(out.end(), td.begin(), td.end());
-    be32(out, ~crc32(td.data(), td.size()));
+    endian::putBe32(out, ~crc32(td.data(), td.size()));
 }
 std::vector<uint8_t> makeLogo() {
     const int W = 64, H = 64;
@@ -57,10 +56,10 @@ std::vector<uint8_t> makeLogo() {
     z.insert(z.end(), raw.begin(), raw.end());
     uint32_t a = 1, b = 0;
     for (uint8_t c : raw) { a = (a + c) % 65521; b = (b + a) % 65521; }
-    be32(z, (b << 16) | a);
+    endian::putBe32(z, (b << 16) | a);
     std::vector<uint8_t> png = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
     std::vector<uint8_t> ihdr;
-    be32(ihdr, W); be32(ihdr, H);
+    endian::putBe32(ihdr, W); endian::putBe32(ihdr, H);
     ihdr.push_back(2); ihdr.push_back(3); ihdr.push_back(0); ihdr.push_back(0); ihdr.push_back(0);
     chunk(png, "IHDR", ihdr);
     chunk(png, "PLTE", {16, 28, 48, 40, 150, 200, 240, 244, 250, 250, 160, 40});

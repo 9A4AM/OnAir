@@ -15,8 +15,6 @@ namespace dect2 {
 namespace atsc3 {
 
 namespace {
-uint32_t be32(const uint8_t* p) { return (uint32_t)dect2::endian::loadBe32(p); }
-void put32(std::vector<uint8_t>& v, uint32_t x) { dect2::endian::putBe32(v, x); }
 }
 
 bool parseRoutePacket(const uint8_t* d, size_t n, LctPacket& p) {
@@ -73,14 +71,14 @@ bool parseRoutePacket(const uint8_t* d, size_t n, LctPacket& p) {
                 int flags = (d[pos + 2] << 8) | d[pos + 3];
                 int at = pos + 4;
                 if ((flags & 0xC000) == 0xC000) {   // SCT-High and SCT-Low flags (RFC 5651)
-                    if (at + 8 <= pos + words * 4) { p.sct = ((uint64_t)be32(d + at) << 32) | be32(d + at + 4); p.hasSct = true; }
+                    if (at + 8 <= pos + words * 4) { p.sct = ((uint64_t)endian::loadBe32(d + at) << 32) | endian::loadBe32(d + at + 4); p.hasSct = true; }
                 }
             }
             pos += words * 4;
         }
     }
     if (n < (size_t)hdrLen + 4) { p.startOffset = 0; return true; }   // no FEC payload id and no payload: a data-less packet
-    p.startOffset = be32(d + hdrLen);
+    p.startOffset = endian::loadBe32(d + hdrLen);
     p.payload.assign(d + hdrLen + 4, d + n);
     return true;
 }
@@ -94,18 +92,18 @@ std::vector<uint8_t> makeRoutePacket(const LctPacket& p, bool withToL) {
     }
     if (p.hasSct) {   // EXT_TIME with SCT high and low
         ext.push_back(2); ext.push_back(3); ext.push_back(0xC0); ext.push_back(0x00);
-        put32(ext, (uint32_t)(p.sct >> 32)); put32(ext, (uint32_t)p.sct);
+        endian::putBe32(ext, (uint32_t)(p.sct >> 32)); endian::putBe32(ext, (uint32_t)p.sct);
     }
     const int hdrLen = 4 + 4 + 4 + 4 + (int)ext.size();   // fixed part, CCI, TSI, TOI, extensions
     v.push_back((uint8_t)(p.version << 4 | 0 << 2 | p.psi));
     v.push_back((uint8_t)(1 << 7 | 1 << 5 | (p.closeSession ? 2 : 0) | (p.closeObject ? 1 : 0)));   // S = 1, O = 01, H = 0
     v.push_back((uint8_t)(hdrLen / 4));
     v.push_back((uint8_t)p.codePoint);
-    put32(v, 0);
-    put32(v, p.tsi);
-    put32(v, p.toi);
+    endian::putBe32(v, 0);
+    endian::putBe32(v, p.tsi);
+    endian::putBe32(v, p.toi);
     v.insert(v.end(), ext.begin(), ext.end());
-    put32(v, p.startOffset);
+    endian::putBe32(v, p.startOffset);
     v.insert(v.end(), p.payload.begin(), p.payload.end());
     return v;
 }
@@ -117,8 +115,8 @@ bool wholeBoxes(const std::vector<uint8_t>& d, size_t n) {
     if (n < 8) return false;
     while (pos < n) {
         if (pos + 8 > n) return false;
-        uint64_t size = be32(d.data() + pos);
-        if (size == 1) { if (pos + 16 > n) return false; size = ((uint64_t)be32(d.data() + pos + 8) << 32) | be32(d.data() + pos + 12); }
+        uint64_t size = endian::loadBe32(d.data() + pos);
+        if (size == 1) { if (pos + 16 > n) return false; size = ((uint64_t)endian::loadBe32(d.data() + pos + 8) << 32) | endian::loadBe32(d.data() + pos + 12); }
         else if (size == 0) return true;   // to the end of the file
         if (size < 8 || pos + size > n) return false;
         pos += (size_t)size;

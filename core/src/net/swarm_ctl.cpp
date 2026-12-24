@@ -4,6 +4,7 @@
 // LAN swarm control channel. See dect2/net/swarm_ctl.h for the wire format and the rules.
 #include "dect2/net/swarm_ctl.h"
 #include "dect2/common/str.h"
+#include "dect2/common/endian.h"
 #include "dect2/mesh/mesh_crypto.h"
 #include "dect2/net/swarm_net.h"
 #include "tcp_client.h"
@@ -31,8 +32,6 @@ bool ctEq(const uint8_t* a, const uint8_t* b, size_t n) {
     for (size_t i = 0; i < n; i++) d |= a[i] ^ b[i];
     return d == 0;
 }
-void putBe64(uint8_t* p, uint64_t v) { for (int i = 7; i >= 0; i--) { p[i] = (uint8_t)v; v >>= 8; } }
-uint64_t getBe64(const uint8_t* p) { uint64_t v = 0; for (int i = 0; i < 8; i++) v = (v << 8) | p[i]; return v; }
 bool isHex(const std::string& s, size_t n) {
     if (s.size() != n) return false;
     for (char c : s) if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
@@ -85,9 +84,9 @@ ControlSession::ControlSession(const std::string& token, const std::string& nc, 
 std::string ControlSession::seal(const std::string& plain) {
     if (plain.size() > kMaxPlain) return std::string();
     uint8_t iv[16] = {};
-    putBe64(iv, sendSeq_);
+    endian::storeBe64(iv, sendSeq_);
     std::string f(8 + plain.size() + 32, '\0');
-    putBe64((uint8_t*)&f[0], sendSeq_);
+    endian::storeBe64((uint8_t*)&f[0], sendSeq_);
     std::memcpy(&f[8], plain.data(), plain.size());
     if (!plain.empty()) meshcrypto::aesCtr(encOut_, 32, iv, (uint8_t*)&f[8], plain.size());
     uint8_t tag[32];
@@ -102,10 +101,10 @@ bool ControlSession::open(const std::string& f, std::string& plain) {
     uint8_t tag[32];
     meshcrypto::hmacSha256(macIn_, 32, (const uint8_t*)f.data(), 8 + n, tag);
     if (!ctEq(tag, (const uint8_t*)&f[8 + n], 32)) return false;   // checked before anything is decrypted
-    uint64_t seq = getBe64((const uint8_t*)f.data());
+    uint64_t seq = endian::loadBe64((const uint8_t*)f.data());
     if (seq != recvSeq_) return false;
     uint8_t iv[16] = {};
-    putBe64(iv, seq);
+    endian::storeBe64(iv, seq);
     std::string p = f.substr(8, n);
     if (n) meshcrypto::aesCtr(encIn_, 32, iv, (uint8_t*)&p[0], n);
     recvSeq_++;

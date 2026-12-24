@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include "dect2/kscope/kscope.h"
+#include "dect2/common/endian.h"
 #include "dect2/esp32/esp32_port.h"
 #include <algorithm>
 #include <chrono>
@@ -12,8 +13,6 @@ namespace dect2 {
 namespace kscope {
 
 namespace {
-void putU32(std::vector<uint8_t>& v, uint32_t x) { for (int i = 0; i < 4; i++) v.push_back((uint8_t)(x >> (8 * i))); }
-void putU16(std::vector<uint8_t>& v, uint16_t x) { v.push_back((uint8_t)x); v.push_back((uint8_t)(x >> 8)); }
 uint32_t tenHz(double hz) { return (uint32_t)std::llround(std::max(0.0, hz) / 10.0); }
 double nowSec() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 }  // namespace
@@ -31,18 +30,18 @@ std::vector<uint8_t> stopFrame() { return frame(Stop, {}); }
 
 std::vector<uint8_t> rangeFrame(double firstHz, double stepHz, int count, Wait wait) {
     std::vector<uint8_t> p;
-    putU32(p, tenHz(firstHz));
+    endian::putLe32(p, tenHz(firstHz));
     // the step in 10 Hz; 833 is the radio's code for the exact 25/3 kHz raster
     const uint16_t step = std::fabs(stepHz - 25000.0 / 3) < 5 ? 833 : (uint16_t)std::max(1L, std::min(65535L, std::lround(stepHz / 10.0)));
-    putU16(p, step);
-    putU16(p, (uint16_t)std::max(1, std::min(65535, count)));
+    endian::putLe16(p, step);
+    endian::putLe16(p, (uint16_t)std::max(1, std::min(65535, count)));
     p.push_back((uint8_t)wait);
     return frame(Range, p);
 }
 
 std::vector<uint8_t> listenFrame(double hz, bool am) {
     std::vector<uint8_t> p;
-    putU32(p, tenHz(hz));
+    endian::putLe32(p, tenHz(hz));
     p.push_back(am ? 1 : 0);
     return frame(Listen, p);
 }
