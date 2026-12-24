@@ -14,11 +14,10 @@ namespace marine {
 namespace {
 using dect2::math::kPi;
 
-double bessel0(double x) { return dect2::window::besselI0(x, 40, 1e-12); }
 double kaiser(double t, double halfLen, double beta) {
     const double r = t / halfLen;
     if (std::fabs(r) >= 1.0) return 0.0;
-    return bessel0(beta * std::sqrt(1.0 - r * r)) / bessel0(beta);
+    return window::besselI0(beta * std::sqrt(1.0 - r * r), 40, 1e-12) / window::besselI0(beta, 40, 1e-12);
 }
 double sinc(double x) { return std::fabs(x) < 1e-9 ? 1.0 : std::sin(kPi * x) / (kPi * x); }
 

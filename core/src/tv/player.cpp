@@ -85,7 +85,6 @@ std::string avsServiceMessage(int streamType, int profile, bool haveDecoder) {
 }
 
 using Clock = std::chrono::steady_clock;
-static double nowSec() { return dect2::steadyNowSec(); }
 
 struct SubImage { int x, y, w, h; std::vector<uint8_t> rgba; };
 struct Subtitle { double start = 0, end = 0; int canvasW = 720, canvasH = 576; std::vector<SubImage> images; };
@@ -408,7 +407,7 @@ bool Player::clockNow(double& clock) {
         if (played > p_->baseIndex) { clock = p_->basePts + (double)(played - p_->baseIndex) / audio_.sampleRate(); return true; }
         return false; // audio has not started playing yet
     }
-    if (p_->wallValid && nowSec() >= p_->wallT0) { clock = p_->wallPts + (nowSec() - p_->wallT0); return true; }
+    if (p_->wallValid && steadyNowSec() >= p_->wallT0) { clock = p_->wallPts + (steadyNowSec() - p_->wallT0); return true; }
     return false;
 }
 
@@ -434,7 +433,7 @@ std::shared_ptr<const VideoFrame> Player::videoFrame(uint64_t& seqIn) {
         std::lock_guard<std::mutex> sl(p_->smu);
         p_->st.shown++;
         p_->st.avOffsetMs = (p_->current->pts - clock) * 1000.0;
-        if (getenv("DECT2_PLAYDEBUG")) fprintf(stderr, "[shown] #%llu pts %.3f clock %.3f off %+.0f ms vq %zu t=%.3f\n", (unsigned long long)p_->st.shown, p_->current->pts, clock, (p_->current->pts - clock) * 1000.0, p_->vq.size(), nowSec());
+        if (getenv("DECT2_PLAYDEBUG")) fprintf(stderr, "[shown] #%llu pts %.3f clock %.3f off %+.0f ms vq %zu t=%.3f\n", (unsigned long long)p_->st.shown, p_->current->pts, clock, (p_->current->pts - clock) * 1000.0, p_->vq.size(), steadyNowSec());
     }
     if (p_->seq != seqIn) { seqIn = p_->seq; return p_->current; }
     return nullptr;
@@ -890,7 +889,7 @@ void Player::threadMain() {
             }
             {   // wall-clock fallback when there is no audio
                 std::lock_guard<std::mutex> lk(I.cmu);
-                if (!actx && !draOn && !I.wallValid) { I.wallValid = true; I.wallPts = vf->pts; I.wallT0 = nowSec() + 0.35; }
+                if (!actx && !draOn && !I.wallValid) { I.wallValid = true; I.wallPts = vf->pts; I.wallT0 = steadyNowSec() + 0.35; }
             }
             const bool keyframe = (f->flags & AV_FRAME_FLAG_KEY) != 0;
             // queue cap from the frame rate and the picture size; over the cap the late pictures go first, then the newest (never the next due)

@@ -1,4 +1,5 @@
 #include "dect2/transcribe/callsign.h"
+#include "dect2/common/str.h"
 #include <algorithm>
 #include <cctype>
 #include <cstring>

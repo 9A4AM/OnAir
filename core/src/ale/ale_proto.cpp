@@ -19,8 +19,6 @@ uint32_t parity11(uint32_t d12) {
     return r & 0x7FF;
 }
 
-int popc(uint32_t v) { return dect2::bits::popcount(v); }
-
 uint32_t syndrome(uint32_t c24) {   // the check bits received against those of the data received
     return (c24 & 0xFFF) ^ (golayEncode(c24 >> 12) & 0xFFF);
 }
@@ -53,7 +51,7 @@ int tone(int tb) { for (int i = 0; i < 8; i++) if (kGray[i] == (tb & 7)) return 
 uint32_t golayEncode(uint32_t d) {
     d &= 0xFFF;
     const uint32_t c23 = (d << 11) | parity11(d);
-    return (c23 << 1) | (uint32_t)(popc(c23) & 1);
+    return (c23 << 1) | (uint32_t)(bits::popcount32(c23) & 1);
 }
 
 int golayDecode(uint32_t rx, uint32_t& data) {
@@ -63,7 +61,7 @@ int golayDecode(uint32_t rx, uint32_t& data) {
     if (!t.set[s]) { data = rx >> 12; return -1; }
     const uint32_t c = rx ^ t.e[s];
     data = c >> 12;
-    return popc(t.e[s]);
+    return bits::popcount32(t.e[s]);
 }
 
 bool basicChar(char c) { return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '@' || c == '?'; }

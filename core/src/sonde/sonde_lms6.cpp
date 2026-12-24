@@ -4,6 +4,7 @@
 // Lockheed Martin LMS6 at 1680 MHz (Sippican MK2A telemetry): UART 8N1 at 9616 baud, CRC-16, GPS subframe 0x245254.
 // Facts from rs1729/RS mk2a/mk2a_lms1680.c and mk2a.txt (field offsets, scales, checksum); implementation is our own.
 #include "dect2/sonde/sonde_bits.h"
+#include "dect2/common/endian.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -50,10 +51,6 @@ inline int32_t be24s(const uint8_t* p) {
     return v;
 }
 
-inline void putBe16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)(v >> 8); p[1] = (uint8_t)v; }
-inline void putBe32(uint8_t* p, uint32_t v) {
-    p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v;
-}
 inline void putBe24(uint8_t* p, int32_t v) {
     p[0] = (uint8_t)((v >> 16) & 0xFF); p[1] = (uint8_t)((v >> 8) & 0xFF); p[2] = (uint8_t)(v & 0xFF);
 }
@@ -205,14 +202,14 @@ std::vector<uint8_t> lms6GpsFrameBytes(const SondeTruth& t) {
     const uint32_t id = idFromSerial(t.serial);
     f[kPosId] = (uint8_t)(id >> 8);
     f[kPosId + 1] = (uint8_t)id;
-    putBe16(f.data() + kPosFrame, (uint16_t)(t.frame & 0xFFFF));
+    endian::storeBe16(f.data() + kPosFrame, (uint16_t)(t.frame & 0xFFFF));
     const int day = 3;
     const int secInWeek = day * 86400 + ((int)std::fmod(t.unixTime, 86400.0));
     const uint32_t towMs = (uint32_t)(secInWeek * 1000 + (int)std::fmod(t.unixTime * 1000.0, 1000.0));
-    putBe32(f.data() + kPosTow, towMs);
-    putBe32(f.data() + kPosLat, (uint32_t)(int32_t)std::llround(t.lat * kB60));
-    putBe32(f.data() + kPosLon, (uint32_t)(int32_t)std::llround(t.lon * kB60));
-    putBe32(f.data() + kPosAlt, (uint32_t)(int32_t)std::llround(t.altM * 1000.0));
+    endian::storeBe32(f.data() + kPosTow, towMs);
+    endian::storeBe32(f.data() + kPosLat, (uint32_t)(int32_t)std::llround(t.lat * kB60));
+    endian::storeBe32(f.data() + kPosLon, (uint32_t)(int32_t)std::llround(t.lon * kB60));
+    endian::storeBe32(f.data() + kPosAlt, (uint32_t)(int32_t)std::llround(t.altM * 1000.0));
     const double hd = t.headingDeg * M_PI / 180.0;
     putBe24(f.data() + kPosVe, (int32_t)std::llround(t.hSpeed * std::sin(hd) * 1000.0));
     putBe24(f.data() + kPosVn, (int32_t)std::llround(t.hSpeed * std::cos(hd) * 1000.0));

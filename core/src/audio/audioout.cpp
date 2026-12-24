@@ -10,6 +10,7 @@
 #include "dect2/transcribe/audio_tap.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/common/platform.h"
+#include "dect2/common/timecompat.h"
 #include "bitstream_out.h"
 #include <thread>
 #include <algorithm>
@@ -32,8 +33,7 @@ namespace dect2 {
 static const bool kForceMute = [] { const char* e = getenv("DECT2_MUTE"); return e && *e && *e != '0'; }();
 
 static std::atomic<int64_t> gModeWriteMs{INT64_MIN / 4};
-static int64_t nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-int AudioOut::msSinceModeWrite() { const int64_t d = nowMs() - gModeWriteMs.load(std::memory_order_relaxed); return d > 1000000000 ? 1000000000 : (int)d; }
+int AudioOut::msSinceModeWrite() { const int64_t d = steadyNowMs() - gModeWriteMs.load(std::memory_order_relaxed); return d > 1000000000 ? 1000000000 : (int)d; }
 std::vector<std::string> AudioOut::devices() { return audioListOutputs(); }
 static std::mutex gDefDevMx;
 static std::string gDefDev;
@@ -234,7 +234,7 @@ int AudioOut::deviceChannels(const std::string& name) { return audioDeviceChanne
 void AudioOut::reopenIfDead() {
 #ifdef __ANDROID__
     if (!running_ || bitstream_) return;
-    if (!p_->stall.check(p_->renders.load(std::memory_order_relaxed), p_->silentDevice, nowMs())) return;
+    if (!p_->stall.check(p_->renders.load(std::memory_order_relaxed), p_->silentDevice, steadyNowMs())) return;
     std::lock_guard<std::mutex> lk(p_->backendMx);
     if (!running_) return;
     DIAG(417263, "The sound output %s. Opening it again.", p_->silentDevice ? "is not open yet" : "stopped (Android changed or closed the audio stream)");
@@ -273,7 +273,7 @@ int AudioOut::write(const float* s, int frames) {
         }
         p_->w.store(w + n, std::memory_order_release);
         p_->written.fetch_add(n);
-        if (!monitor_ && !p_->muted.load(std::memory_order_relaxed) && n > 0) gModeWriteMs.store(nowMs(), std::memory_order_relaxed);
+        if (!monitor_ && !p_->muted.load(std::memory_order_relaxed) && n > 0) gModeWriteMs.store(steadyNowMs(), std::memory_order_relaxed);
         return n;
     }
     const AudioCleanupConfig& cc = AudioCleanupConfig::global();
@@ -313,7 +313,7 @@ int AudioOut::write(const float* s, int frames) {
     }
     p_->w.store(w + n, std::memory_order_release);
     p_->written.fetch_add(n);
-    if (!monitor_ && !p_->muted.load(std::memory_order_relaxed) && n > 0) gModeWriteMs.store(nowMs(), std::memory_order_relaxed);   // the mode is playing: a monitor yields
+    if (!monitor_ && !p_->muted.load(std::memory_order_relaxed) && n > 0) gModeWriteMs.store(steadyNowMs(), std::memory_order_relaxed);   // the mode is playing: a monitor yields
     return n;
 }
 

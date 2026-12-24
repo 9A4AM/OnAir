@@ -3,6 +3,7 @@
 
 // P25 Phase 2 protocol pieces (see p25p2_proto.h for what is established and what is this program's own layout).
 #include "dect2/p25p2/p25p2_proto.h"
+#include "dect2/common/bits.h"
 #include "dect2/p25/p25_proto.h"
 #include <cstdio>
 #include <cstring>
@@ -41,7 +42,6 @@ struct VoiceMap {
 };
 const VoiceMap& voiceMap() { static const VoiceMap m; return m; }
 
-int ones(uint64_t v) { return __builtin_popcountll(v); }
 int burstBit(const uint8_t* burst, int p) {          // bit p counted from dibit 20, high bit of a dibit first
     const int d = burst[kIschDibits + (p >> 1)] & 3;
     return (p & 1) ? (d & 1) : (d >> 1);
@@ -71,7 +71,7 @@ uint64_t ischValue(const uint8_t dibits[kIschDibits]) {
     return v;
 }
 
-int syncDistance(const uint8_t dibits[kIschDibits]) { return ones(ischValue(dibits) ^ kSyncWord); }
+int syncDistance(const uint8_t dibits[kIschDibits]) { return bits::popcount64(ischValue(dibits) ^ kSyncWord); }
 
 uint64_t ischWord(int info) {
     info &= 127;
@@ -89,7 +89,7 @@ void ischInfo(int info, uint8_t dibits[kIschDibits]) {
 int ischDecode(uint64_t v, int* errs) {
     int best = 41, bestInfo = 0;
     for (int info = 0; info < 128; info++) {
-        const int d = ones(v ^ ischWord(info));
+        const int d = bits::popcount64(v ^ ischWord(info));
         if (d < best) { best = d; bestInfo = info; }
     }
     if (errs) *errs = best;
@@ -123,7 +123,7 @@ int duidGet(const uint8_t* burst, int* raw) {
     for (int i = 0; i < 4; i++) v = (v << 2) | (burst[kDuidPos[i]] & 3);
     if (raw) *raw = v;
     for (int d = 0; d < 16; d++)
-        if (ones((uint64_t)(v ^ kDuidWords[d])) <= 1) return d;
+        if (bits::popcount64((uint64_t)(v ^ kDuidWords[d])) <= 1) return d;
     return -1;
 }
 

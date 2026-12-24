@@ -32,7 +32,6 @@ constexpr int kNeed = (kFrameBits + 2) * kSps + 8;   // samples after the marker
 constexpr int kHist = 24 * kSps + 16;     // samples kept before the oldest pending candidate (the preamble and marker)
 constexpr uint32_t kSyncPlus = 0xAAA6C5u; // preamble 0xAA (the marker starts with 1 so the preamble ends with 0) then 0xA6 0xC5
 
-int popc(uint32_t v) { return dect2::bits::popcount(v); }
 }
 
 struct AntReceiver::Impl {

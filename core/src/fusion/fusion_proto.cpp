@@ -3,6 +3,7 @@
 
 // Yaesu System Fusion frame coding (see fusion_proto.h).
 #include "dect2/fusion/fusion_proto.h"
+#include "dect2/common/bits.h"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -37,8 +38,6 @@ uint32_t getBits(const uint8_t* p, int n) { uint32_t v = 0; for (int i = 0; i < 
 
 constexpr uint32_t kGolayGen = 0xC75;
 
-int pop32(uint32_t v) { int n = 0; while (v) { v &= v - 1; n++; } return n; }
-
 uint32_t golay23(uint16_t d) {
     uint32_t r = (uint32_t)d << 11;
     for (int b = 22; b >= 11; b--) if (r & (1u << b)) r ^= kGolayGen << (b - 11);
@@ -69,14 +68,14 @@ uint16_t crc16(const uint8_t* bits, int n) {
 
 uint32_t golay24(uint16_t d) {
     const uint32_t c = golay23(d & 0xFFF);
-    return (c << 1) | (uint32_t)(pop32(c) & 1);
+    return (c << 1) | (uint32_t)(bits::popcount32(c) & 1);
 }
 
 bool golay24Decode(uint32_t w, uint16_t& d, int& errors) {
     const GolayTable& t = gtab();
     int best = 99, bi = 0;
     for (int i = 0; i < 4096; i++) {
-        const int dist = pop32((w ^ t.cw[(size_t)i]) & 0xFFFFFF);
+        const int dist = bits::popcount32((w ^ t.cw[(size_t)i]) & 0xFFFFFF);
         if (dist < best) { best = dist; bi = i; }
     }
     errors = best;
