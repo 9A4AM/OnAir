@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // The web panel of every mode: the hand-written part (the common block, the size cap, the value writers, PNG and base64 for pictures).
-// The per-mode exporters and schemas are generated into web_schema_gen.cpp by tools/gen_web_schema.py.
+// The field tables of the modes are generated into web_schema_gen.cpp by tools/gen_web_schema.py.
 #include "dect2/results/web_schema.h"
 #include "dect2/results/rx_json.h"
 #include "dect2/t2/t2rx.h"
@@ -226,7 +226,7 @@ std::string webModesJson() {
         detail::vstr(o, r[i].blurb, 1000);
         o += ",\"sub\":";
         detail::vstr(o, r[i].sub, 64);
-        o += ",\"engine\":" + std::to_string(r[i].engineStd) + ",\"standard\":" + std::to_string(r[i].standard) + ",\"schema\":" + (schemaJson(r[i].standard) ? "true" : "false") + "}";
+        o += ",\"engine\":" + std::to_string(r[i].engineStd) + ",\"standard\":" + std::to_string(r[i].standard) + ",\"schema\":" + (schemaStruct(r[i].standard) ? "true" : "false") + "}";
     }
     o += "]}";
     return o;
