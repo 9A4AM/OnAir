@@ -7,6 +7,7 @@
 // a sync pattern: the POCSAG sync word at the three baud rates (the symbol sampling instants follow from the baud rate) and the FLEX sync 1 marker.
 // The first that finds its pattern locks on (in either polarity) and reads the transmission; the symbol timing follows the data. The protocol layers
 // are in pager_proto.cpp.
+#include "../dsp/decimation.h"
 #include "dect2/session/mode_adapters.h"
 #include "dect2/pager/pager_rx.h"
 #include "dect2/dsp/baseband_filter.h"
@@ -68,38 +69,6 @@ constexpr int kProvenSum = 17;
 constexpr double kProvenTone = 0.60;
 constexpr float kDoubtText = 1.5f;             // message words (FLEX vectors too): any of the least reliable bits (a wrong one only damages a text)
 constexpr float kDoubt = 0.6f;                // soft repair: only bits nearer the decision threshold than 0.6 of the outer amplitude may be overruled
-
-int pickDecimation(double fs) {
-    const int hi = std::max(1, (int)std::floor(fs / kMidRate));
-    const int lo = std::max(1, (int)std::floor(fs / 130000.0));
-    auto largestPrime = [](int v) {
-        int lp = 1;
-        for (int p = 2; p <= v; p++) while (v % p == 0) { lp = p; v /= p; }
-        return lp;
-    };
-    int best = hi, bestPrime = largestPrime(hi);
-    for (int d = hi; d >= lo; d--) {
-        const int lp = largestPrime(d);
-        if (lp <= 7) { best = d; bestPrime = lp; break; }
-        if (lp < bestPrime) { best = d; bestPrime = lp; }
-    }
-    return best;
-}
-
-std::vector<int> splitFactors(int d) {
-    std::vector<int> primes;
-    for (int p = 2; d > 1;) {
-        if (d % p == 0) { primes.push_back(p); d /= p; }
-        else p++;
-    }
-    std::sort(primes.rbegin(), primes.rend());
-    std::vector<int> stages;
-    for (int p : primes) {
-        if (!stages.empty() && stages.back() * p <= 8) stages.back() *= p;
-        else stages.push_back(p);
-    }
-    return stages;
-}
 
 // Soft-decision repair of a code word (Chase): when the BCH code cannot repair the hard decisions (more than two wrong bits), flip each
 // combination of up to three of the six least reliable bits and repair again. Of the code words found, the one whose changed bits are the
@@ -321,7 +290,7 @@ struct PagerReceiver::Impl {
         afcHz = afcEst = afcPhase = afcLast = 0; afcPrev = cf32(0, 0); afcPow = afcPow2 = afcDisc = 0; afcN = 0; afcBlocks.clear();
         std::fill(std::begin(afcRun), std::end(afcRun), 0.0); afcSum = 0; afcAt = 0; afcHi = afcHiLast = -1e9; afcLo = afcLoLast = 1e9;
         if (r >= pagerTuning().minSampleRate - 1 || (r >= kMinWideRate - 1 && wideIn)) {
-            const int d = pickDecimation(r);
+            const int d = pickDecimation(r, kMidRate, 130000.0);
             double rr = r;
             for (int f : splitFactors(d)) {
                 stages.emplace_back();
@@ -393,7 +362,6 @@ struct PagerReceiver::Impl {
             if (!tel.signal && t2.signal) pub.snrDb = t2.snrDb;
         }
     }
-
 
     // ---- results
     void applySmartRequests() {
