@@ -11,6 +11,7 @@
 #include "../codec/speech_codec_ui.h"
 #include "../panels/picsave_ui.h"
 #include "app.h"
+#include "ui/ui_common.h"
 #include "gfx/gfx.h"
 #include "platform/platform.h"
 #include "dect2/common/time_fmt.h"
@@ -703,13 +704,11 @@ void receiver(App& a) {
 
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;
     const dect2::InmsatTelemetry& t = a.rx.inmsat;
     int dec = 0;
     for (const auto& c : t.carriers) dec += c.state >= 2;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Carriers", !on ? 0 : t.carriers.empty() ? 0 : 1); flowNext(12 * gUi);
     lamp("Decoding", !on ? 0 : dec > 0 ? 1 : 0); flowNext(12 * gUi);
     lamp("Messages", !on ? 0 : t.messagesTotal > 0 ? 1 : 0); flowNext(10 * gUi);

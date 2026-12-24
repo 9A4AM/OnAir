@@ -6,6 +6,7 @@
 // (hex and text, lines starting at each sync word) and the log; the constellation and the eye diagram in the analysis row. Everything is
 // automatic; the order, rate, roll-off, span, differential coding, scrambler and sync word can be set by hand under Decoder options.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "gfx/gfx.h"
 #include "i18n/i18n.h"
 #include "dect2/common/time_fmt.h"
@@ -334,10 +335,8 @@ void list(App& a) {
 
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp(tr("Signal"), !on ? 0 : a.rx.pskd.state >= 1 ? 1 : 0); flowNext(10 * gUi);
     lamp(tr("Lock"), !on ? 0 : a.rx.pskd.state == 2 ? 1 : 0); flowNext(10 * gUi);
     if (!S.cfg.sync.empty()) { lamp(tr("Sync"), !on ? 0 : a.rx.pskd.syncs > 0 ? 1 : 0); flowNext(10 * gUi); }

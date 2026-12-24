@@ -4,6 +4,7 @@
 // DECT screens: the base stations heard on a carrier (RFPI, manufacturer code, level, slot, how often), the system information they send and the
 // burst log. Activity and signalling only: the voice is encrypted and its codec is not decoded, and nothing is sent.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "dect2/dect/dect_proto.h"
 #include "dect2/dect/dect_rx.h"
 #include "dect2/dect/dect_tel.h"
@@ -200,10 +201,8 @@ void receiver(App& a) {
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
     const dect2::DectTelemetry& t = a.rx.dect;
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Bursts", !on ? 0 : t.state ? 1 : 0); flowNext(10 * gUi);
     ImGui::TextDisabled("|"); flowNext(10 * gUi);
     ImGui::AlignTextToFramePadding();

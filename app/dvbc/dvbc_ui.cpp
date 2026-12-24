@@ -4,6 +4,7 @@
 // DVB-C screens: status bar, the analysis row (constellation, equaliser taps, MER history, Reed-Solomon losses), the Receiver tab, the tuner
 // (cable channel, symbol rate, QAM, annex) and the test signal options. The TV tab, services and the player are the shared ones.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "../d40/d40_ui.h"
 #include "ease/ease_ui.h"
 #include "dect2/dvbc/dvbc_rx.h"
@@ -84,10 +85,8 @@ void tick(App& a) {
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
     const DvbcTelemetry& t = a.rx.dvbc;
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
     StatusPanel panel;
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Carrier", !on ? 0 : t.lockCarrier ? 1 : t.lockSpectrum ? 2 : 0); flowNext(12 * gUi);
     lamp("Timing", !on ? 0 : t.lockTiming ? 1 : t.lockSpectrum ? 2 : 0); flowNext(12 * gUi);
     lamp("Equaliser", !on ? 0 : t.lockCarrier ? 1 : t.lockSpectrum ? 2 : 0); flowNext(12 * gUi);

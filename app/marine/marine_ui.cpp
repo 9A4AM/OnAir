@@ -6,6 +6,7 @@
 #include "dect2/common/incognito.h"
 #include "dect2/common/time_fmt.h"
 #include "app.h"
+#include "ui/ui_common.h"
 #include "../ui/typography.h"
 #include "panels/gallery.h"
 #include "panels/enhance_ui.h"
@@ -1624,9 +1625,7 @@ void receiver(App& a) {
 void status(App& a) {
     const bool run = a.engine.running(), on = live(a);
     const dect2::MarineTelemetry& t = a.rx.marine;
-    const SignalStats& st = a.spec.stats;
-    const AdcStatus adc = classifyAdc(st.rmsDbfs, st.peak, st.clipFraction);
-    lamp("IQ", run ? (adc == AdcStatus::Overload ? 3 : (adc == AdcStatus::Good ? 1 : 2)) : 0, (int)Ic::Wave); flowNext(12 * gUi);
+    statusIqLamp(a);
     lamp("Signal", !on ? 0 : t.state >= 1 ? 1 : 0); flowNext(12 * gUi);
     lamp("Decoding", !on ? 0 : t.state == 2 ? 1 : t.dataValid ? 2 : 0); flowNext(10 * gUi);
     bool distress = false;

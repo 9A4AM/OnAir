@@ -5,6 +5,7 @@
 // multicast group, a file, demo traffic, the radar's position). The data comes from a network or a file, not from the radio: the receiver (in the engine
 // object) runs by itself. Receive only; the UDP port is closed until Listen is pressed and listens on this computer only unless the box is ticked.
 #include "app.h"
+#include "ui/ui_common.h"
 #include "dect2/common/diag.h"
 #include "ui/kit/mode_export_ui.h"
 #include "dect2/export/mode_exports.h"
@@ -13,7 +14,6 @@
 #include "dect2/geo/maidenhead.h"
 #include <algorithm>
 #include <cmath>
-#include <cstdarg>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -55,13 +55,6 @@ void loadState() {
     S.map.zoom = (int)d.getI("asterixZoom", 7);
     S.map.lat = S.lat; S.map.lon = S.lon;
     snprintf(S.posText, sizeof S.posText, "%.5f, %.5f", S.lat, S.lon);
-}
-
-void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
-    char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
 }
 
 bool catShown(int cat) { return cat == 21 ? S.showCat[0] : cat == 48 ? S.showCat[1] : S.showCat[2]; }
