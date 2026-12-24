@@ -8,13 +8,14 @@
 #include <filesystem>
 #include <mutex>
 
+#include "dect2/common/str.h"
+
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavutil/channel_layout.h>
 #include <libavutil/frame.h>
 #include <libavutil/opt.h>
 #include <libavutil/samplefmt.h>
-#include "dect2/common/str.h"
 }
 
 namespace dect2 {

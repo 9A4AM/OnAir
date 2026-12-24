@@ -14,6 +14,7 @@
 
 - **HackRF pulled out while running**: OnAir no longer closes with an error; it says that the radio is gone.
 - **The gain changes while you drag its slider**, not only when you let go.
+- **The waterfall keeps its colours when you resize or zoom the window.** The noise used to get brighter or darker with the size.
 - **TV channel width is found on signals with strong echoes**, where automatic used to pick a wrong width and never locked.
 - **Much less memory**: the fonts for Chinese, Japanese and Korean are read from their file instead of being copied.
 
