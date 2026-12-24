@@ -177,12 +177,7 @@ void CaptureVoice::closeSlice(int slice) {
 }
 
 bool CaptureVoice::sliceOpen(int i) const { return i >= 0 && (size_t)i < s_.size() && s_[(size_t)i]->open; }
-bool CaptureVoice::sliceDigital(int i) const { return sliceOpen(i) && s_[(size_t)i]->dec != Dec::Analog; }
-double CaptureVoice::sliceHz(int i) const { return sliceOpen(i) ? s_[(size_t)i]->hz : 0; }
-Proto CaptureVoice::sliceProto(int i) const { return sliceOpen(i) ? s_[(size_t)i]->proto : Proto::Other; }
-const P25Receiver* CaptureVoice::sliceP25(int i) const { return sliceOpen(i) ? s_[(size_t)i]->p25.get() : nullptr; }
 uint64_t CaptureVoice::sliceVoiceFrames(int i) const { return sliceOpen(i) ? s_[(size_t)i]->frames : 0; }
-double CaptureVoice::sliceRateHz(int i) const { return sliceOpen(i) ? s_[(size_t)i]->ddc.outRate() : 0; }
 double CaptureVoice::cpuShare(int i) const {
     if (i < 0 || (size_t)i >= s_.size()) return 0;
     const double t = nowSec();

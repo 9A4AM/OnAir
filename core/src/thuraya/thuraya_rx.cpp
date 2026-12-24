@@ -715,7 +715,6 @@ struct ThurayaReceiver::Impl {
             }
     }
     std::vector<std::pair<double, double>> wideRanges;   // offsets (Hz) covered by wide signals: no GMR-1 carrier is tried there
-    double psdAt(double offHz) const { return psd[(size_t)((((long)std::lround(offHz / binHz)) % NF + NF) % NF)]; }
     void detectOther() {
         wideRanges.clear();
         if (!gridKnown || psdN < 20) return;
@@ -1121,9 +1120,6 @@ struct ThurayaReceiver::Impl {
         }
         c.produced += (int64_t)c.rsOut.size();
     }
-
-    // ---- per carrier ----
-    double bufIdx(const Chan& c, double absIdx) const { return absIdx - (double)c.base; }
 
     void process(Chan& c) {
         const int64_t end = c.base + (int64_t)c.buf.size();

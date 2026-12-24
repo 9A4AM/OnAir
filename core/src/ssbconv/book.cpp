@@ -55,7 +55,6 @@ Side conventionSide(double hz) {
     return hz < 10e6 ? Side::Lsb : Side::Usb;
 }
 double estimateS(double snrDb) { return std::max(0.0, std::min(9.0, 1.0 + snrDb / 6.0)); }
-double overS9Db(double snrDb) { return std::max(0.0, snrDb - 48.0); }
 std::string sText(double snrDb) {
     char b[24];
     if (snrDb > 48.0 + 1.0) snprintf(b, sizeof b, "S9+%d", (int)std::lround(snrDb - 48.0));
@@ -506,7 +505,6 @@ SweepPlanner::SweepPlanner(std::vector<SweepRange> ranges, double spanHz, double
     }
 }
 double SweepPlanner::centreHz() const { return centres_.empty() ? 0 : centres_[idx_]; }
-const std::string& SweepPlanner::rangeName() const { static const std::string e; return centres_.empty() ? e : ranges_[rangeOf_[idx_]].name; }
 bool SweepPlanner::update(double now, int activeSignals) {
     if (centres_.empty()) return false;
     if (stepStart_ < 0) { stepStart_ = now; return true; }

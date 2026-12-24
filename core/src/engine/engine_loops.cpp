@@ -99,7 +99,6 @@ void Engine::spectrumLoop() {
 
 namespace { std::atomic<int> gRxThreadMode{0}; }
 void Engine::setRxThreadMode(int m) { gRxThreadMode = m < 0 || m > 2 ? 0 : m; }
-int Engine::rxThreadMode() { return gRxThreadMode.load(); }
 
 // On or off for this run: decided once, when the analysis thread starts (a new start() decides again)
 void Engine::rxPipeStart() {

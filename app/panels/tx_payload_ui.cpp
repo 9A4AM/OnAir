@@ -39,17 +39,6 @@ bool isVoiceId(const std::string& id) {
            id == "m17" || id == "freedv" || id == "dmr" || id == "p25" || id == "nxdn" ||
            id == "dpmr" || id == "dstar" || id == "tetra" || id == "kaal";
 }
-bool isFtxId(const std::string& id) {
-    return id == "ft8" || id == "ft4" || id == "wspr" || id == "ft2" || id == "jt65" ||
-           id == "jt9" || id == "q65" || id == "fst4" || id == "msk144";
-}
-bool isKbdId(const std::string& id) {
-    return id == "olivia" || id == "contestia" || id == "mfsk" || id == "thor" || id == "dominoex" || id == "hell";
-}
-bool isTvId(const std::string& id) {
-    return id == "dvbt2" || id == "dvbt" || id == "atsc" || id == "atsc3" || id == "dab" ||
-           id == "isdbt" || id == "dvbs" || id == "dtmb" || id == "dvbc" || id == "dvbc2" || id == "dvbsh" || id == "isdbs";
-}
 
 // Mesh (LoRa) transmit: who the message comes from. Nothing here refuses a transmission: problems are listed as warnings.
 void meshTxPanel(TxUi& s, bool running) {
@@ -362,13 +351,6 @@ void udpPick(TxUi& s, bool running) {
         const dect2::TsUdpStats u = dect2::tsUdpLastStats();
         if (u.running) ImGui::TextDisabled(tr("Listening on %s: %llu packets in, %llu queued, %llu null packets inserted, %llu dropped, %llu re-syncs"), u.address.c_str(), (unsigned long long)u.packets, (unsigned long long)u.queued, (unsigned long long)u.nullsInserted, (unsigned long long)u.dropped, (unsigned long long)u.resyncs);
     }
-}
-
-void analogNfmBox(TxUi& s, bool running) {
-    if (s.modeId == "general")   // the general receiver sends the audio with the modulation its test signal is set to (#373)
-        ImGui::Checkbox(tr("Send the microphone or a file with the modulation above, instead of the test signal"), &s.analogVoice);
-    else ImGui::Checkbox(tr("Send analog NFM of the microphone or a file instead of the test scene"), &s.analogVoice);
-    if (s.analogVoice) audioSourceRow(s, running);
 }
 
 // Per-programme encoding (#458) is remembered per input: a video file or a camera. The test card and the generator have none.

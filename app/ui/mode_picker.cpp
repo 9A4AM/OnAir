@@ -139,7 +139,6 @@ void modeRecordRecent(App& a, int family, const char* subId) {
 }
 
 void modePickerOpen(App&) { S.want = true; }
-bool modePickerWantsKeys() { return S.open; }
 
 // the two "what a mode change keeps" options: the Mode Browser, and the small arrow beside every Modes button (#894, #868)
 static void modeKeepChecks(bool row) {

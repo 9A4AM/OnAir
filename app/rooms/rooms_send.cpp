@@ -234,8 +234,6 @@ void curMode(App& a, std::string& mode, double& freq) {
 
 bool roomsBusy() { return gWantConsent; }
 
-bool roomsLive() { return gPhase.load() == kLive; }
-
 void roomsFeedRow(const std::vector<float>& dbfs, float minDb, float maxDb) {
     if (gPhase.load() != kLive || dbfs.empty() || !(maxDb > minDb)) return;
     std::lock_guard<std::mutex> lk(gMu);

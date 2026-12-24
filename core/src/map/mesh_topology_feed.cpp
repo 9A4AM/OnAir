@@ -30,12 +30,6 @@ void observer(MeshTopology& t, const std::string& group, double now) {
 
 } // namespace
 
-std::string topoGroupName(const std::string& g) {
-    if (g.size() == 4 && g.find_first_not_of("0123456789ABCDEFabcdef") == std::string::npos) return "PAN " + g;
-    if (g.size() == 8 && g.find_first_not_of("0123456789ABCDEFabcdef") == std::string::npos) return "home " + g;
-    return g;
-}
-
 void topoNoteMeshNode(MeshTopology& t, const std::string& id, const std::string& name, const std::string& role, bool hasPos, double lat, double lon, double now, int protocol) {
     if (id.empty()) return;
     TopoNode& n = t.node(id, protocol == 2 ? kMeshCore : kMeshtastic, now);

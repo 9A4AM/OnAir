@@ -476,7 +476,6 @@ bool safeId(const std::string& id) { return validDatasetId(id); }
 
 void setUserDir(const std::string& dir) { gDir = dir; }
 const std::string& userDir() { return gDir; }
-std::string userCopyPath(const std::string& id) { return gDir.empty() || !safeId(id) ? std::string() : gDir + "/" + id + "/override.dat"; }
 bool hasUserCopy(const std::string& id) { if (gDir.empty() || !safeId(id)) return false; std::error_code ec; return fs::is_regular_file(dirOf(id) / "override.dat", ec); }
 unsigned long long userCopyBytes(const std::string& id) { if (!hasUserCopy(id)) return 0; std::error_code ec; const auto n = fs::file_size(dirOf(id) / "override.dat", ec); return ec ? 0 : (unsigned long long)n; }
 std::string userText(const std::string& id) { std::string t; if (!hasUserCopy(id) || !readAll(dirOf(id) / "override.dat", t)) return std::string(); return t; }

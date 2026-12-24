@@ -346,7 +346,6 @@ void Monitor::finishLocked(Live& l) {
 
 sess::SessionStore* Monitor::sessionStore() const { return sessStore_ ? sessStore_ : &sess::global(); }
 void Monitor::setSessionReceiver(uint16_t receiver) { std::lock_guard<std::mutex> lk(mu_); sessRx_ = receiver; }
-uint16_t Monitor::sessionReceiver() const { std::lock_guard<std::mutex> lk(mu_); return sessRx_; }
 void Monitor::setSessionStore(sess::SessionStore* store) { std::lock_guard<std::mutex> lk(mu_); sessStore_ = store; }
 
 void Monitor::sessionSyncLocked(Live& l, double t) {

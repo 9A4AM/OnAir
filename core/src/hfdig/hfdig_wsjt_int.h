@@ -131,13 +131,11 @@ int q65Decode(const float* energies63x64, int* msg13, int maxIter, float* llhOut
 std::vector<int> q65Tones(const std::string& msg);                             // 85 tones: 0 sync, 1 + symbol data
 std::vector<FtxDecode> decodeQ65(const Slot& s);
 void addQ65(const std::vector<int>& tones, int sub, double period, double f0, double amp, double rate, double start, std::vector<float>& out);
-double q65Baud(double period);                                                 // 12000 / nsps
 
 // ---------------------------------------------------------------- FST4 / FST4W (hfdig_fst4.cpp)
 std::vector<int> fst4Tones(const std::string& msg, bool w);                    // 160 tones 0 .. 3
 std::vector<FtxDecode> decodeFst4(const Slot& s, bool w);
 void addFst4(const std::vector<int>& tones, double period, double f0, double amp, double rate, double start, std::vector<float>& out);
-double fst4Baud(double period);
 
 // ---------------------------------------------------------------- MSK144 (hfdig_msk144.cpp)
 bool msk144Frame(const std::string& msg, uint8_t* bits144);                    // the 144 channel bits of one frame

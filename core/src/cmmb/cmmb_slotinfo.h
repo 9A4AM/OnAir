@@ -87,25 +87,4 @@ inline cf32 slotGain(const cf32* carriers) {
     return acc / (float)n;
 }
 
-// The noise variance from the scattered pilots (5.5.2): they carry 1 + 0j, so the spread of their
-// values around that point is the noise power of one carrier, in the scale of the constellation.
-inline float slotNoiseVariance(const cf32* carriers, cf32 gain) {
-    const Geometry& g = geometry();
-    if (std::abs(gain) < 1e-12f) return 1.0f;
-    const cf32 inv = cf32(gain.real() / std::norm(gain), -gain.imag() / std::norm(gain));
-    double acc = 0;
-    int n = 0;
-    for (int s = 0; s < g.symbols; s++) {
-        const cf32* c = carriers + (size_t)s * (size_t)g.validCarriers;
-        for (int i = 0; i < g.validCarriers; i++) {
-            if (!isScatteredPilot(s, i)) continue;
-            const cf32 v = c[i] * inv;
-            const float dr = v.real() - 1.0f, di = v.imag();
-            acc += (double)dr * dr + (double)di * di;
-            n++;
-        }
-    }
-    return n > 0 ? (float)(acc / (double)n) : 1.0f;
-}
-
 } // namespace dect2::cmmb

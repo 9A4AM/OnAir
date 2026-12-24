@@ -238,15 +238,6 @@ StationKind stationKind(const std::string& call) {
     return StationKind::User;
 }
 
-const char* stationKindName(StationKind k) {
-    switch (k) {
-    case StationKind::Link: return "Link";
-    case StationKind::Repeater: return "Repeater";
-    case StationKind::Conference: return "Conference";
-    default: return "Station";
-    }
-}
-
 void StationListParser::reset() { *this = StationListParser(); }
 
 void StationListParser::feed(const char* p, size_t n) {

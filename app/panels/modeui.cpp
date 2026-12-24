@@ -424,21 +424,6 @@ const ModeUi* modeUi(int family) {
     }
 }
 
-// the title of the list on the right: STATIONS for FM and DAB, the mode's own, or SERVICES
-const char* listTitle(const App& a, bool upper) {
-    if (const ModeUi* mu = modeUi(a.family)) {
-        if (upper) return mu->sideTitle;
-        static char b[8][32];
-        static int k = 0;
-        char* o = b[k++ & 7];
-        snprintf(o, 32, "%s", mu->sideTitle);
-        for (int i = 1; o[i]; i++) o[i] = (char)tolower((unsigned char)o[i]);
-        return o;
-    }
-    const bool stations = a.fmMode || a.dabMode;
-    return upper ? (stations ? "STATIONS" : "SERVICES") : (stations ? "Stations" : "Services");
-}
-
 // ---------------------------------------------------------------- second mode
 
 namespace {
@@ -516,7 +501,6 @@ static std::set<int>& wideFamilies() {
 }
 bool modeSupportsWideChannels(int family) { return family == 27 || family == 35; }   // VDL2, HFDL: the receiver decodes every channel in the capture (setWholeSpan)
 bool modeSupportsWide(int family) { return modeSupportsWideHf(family) || modeSupportsWideChannels(family) || wideFamilies().count(family) > 0; }
-void registerWideMode(int family) { wideFamilies().insert(family); }
 
 bool wideFamOn(const App& a, int f) {
     if (f < 0 || f >= 192) return false;

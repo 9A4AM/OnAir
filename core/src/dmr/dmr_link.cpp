@@ -437,7 +437,6 @@ void Link::decodeBurst(Track& t) {
     burst.reserve(264);
     for (int j = 0; j < 132; j++) putBits(burst, symbolToDibit(h[j]), 2);
 
-    Outcome out;
     int sync = matchSync(burstCentre(burst), t.confirmed ? 5 : 3, nullptr);
     if (sync >= 0 && t.confirmed && t.family >= 0 && familyOf(sync) != t.family && sync != kSyncRc) sync = -1;
     // echo / simulcast: with a closed eye the symbol equaliser (trained on the sync word, kept per transmission) tries to open it; used only when
@@ -454,7 +453,6 @@ void Link::decodeBurst(Track& t) {
         }
         float y[132];
         if (t.eq.run(z, 132, 54, haveRef ? ref : nullptr, 24, y)) {
-            eqBursts_++;
             memcpy(z, y, sizeof(z));
             burst.clear();
             for (int j = 0; j < 132; j++) {

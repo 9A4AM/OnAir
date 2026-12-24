@@ -518,7 +518,6 @@ void AeroDemod::setEveryBlock(bool on) { p_->everyBlock = on; }
 bool AeroDemod::synced() const { return p_->acq && (p_->rate == 8400 ? (p_->syncProbe && p_->syncProbe()) : p_->framer.synced()); }
 bool AeroDemod::dataLock() const { return p_->acq && p_->framer.dataLock(); }
 void AeroDemod::setBitSink(std::function<void(float)> sink, std::function<bool()> synced) { p_->bitSink = std::move(sink); p_->syncProbe = std::move(synced); }
-float AeroDemod::ampLevel() const { return (float)p_->mu; }
 double AeroDemod::freqHz() const { return p_->freq(); }
 float AeroDemod::ebn0Db() const { return p_->acq ? p_->ebn0() : 0.f; }
 float AeroDemod::acqMetric() const { return p_->acqMetric; }

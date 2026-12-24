@@ -315,8 +315,6 @@ bool TranscriptStore::attachFile(const std::string& path, std::string* err) {
     return true;
 }
 
-void TranscriptStore::detachFile() { std::lock_guard<std::mutex> lk(mu_); path_.clear(); }
-
 std::string transcriptsTxt(std::vector<TranscriptEntry> v) {
     oldestFirst(v);
     std::string o;

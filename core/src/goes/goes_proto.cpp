@@ -638,7 +638,6 @@ void Assembler::adopt(std::vector<std::shared_ptr<Product>> v) {
     if (v.size() > p_->maxProducts) v.resize(p_->maxProducts);
     p_->list = std::move(v);
 }
-void Assembler::setMaxProducts(size_t n) { std::lock_guard<std::mutex> lk(p_->listMu); p_->maxProducts = std::max<size_t>(1, n); }
 
 // ---------------------------------------------------------------- mux (test signals)
 std::vector<uint8_t> makeFile(Headers h, const std::vector<uint8_t>& data, int dialect) {

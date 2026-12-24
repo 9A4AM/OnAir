@@ -35,7 +35,6 @@ int jt6mCharIndex(char c) {
     for (int i = 0; i < kData; i++) if (kSet[i] == c) return i;
     return -1;
 }
-char jt6mChar(int i) { return i >= 0 && i < kData ? kSet[i] : '?'; }
 double jt6mToneHz(int n) { return (double)(n + 51) * kDf; }
 
 std::string jt6mMessage(const std::string& msg) {

@@ -161,10 +161,6 @@ const char* aircraftTypeName(int t) {
                                 "powered aircraft", "jet", "gyrocopter", "balloon", "airship", "UAV", "reserved", "static object"};
     return n[t & 15];
 }
-const char* addrTypeName(int t) {
-    static const char* n[4] = {"random", "ICAO", "FLARM", "anonymous"};
-    return n[t & 3];
-}
 
 std::vector<uint8_t> manchester(const uint8_t* bytes, size_t n) { return dect2::linecode::manchesterEncode(bytes, n); }
 

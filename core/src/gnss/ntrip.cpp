@@ -283,12 +283,10 @@ void Client::stop() {
 }
 
 void Client::setPosition(double lat, double lon, double alt) { std::lock_guard<std::mutex> lk(mu_); lat_ = lat; lon_ = lon; alt_ = alt; havePos_ = true; }
-void Client::clearPosition() { std::lock_guard<std::mutex> lk(mu_); havePos_ = false; }
 std::string Client::status() const { std::lock_guard<std::mutex> lk(mu_); return status_; }
 void Client::setStatus(State s, const std::string& t) { { std::lock_guard<std::mutex> lk(mu_); status_ = t; } state_ = s; }
 void Client::take(std::vector<rtcm::Message>& out) { std::lock_guard<std::mutex> lk(mu_); for (auto& m : pending_) out.push_back(std::move(m)); pending_.clear(); }
 void Client::setRawSink(std::function<void(const uint8_t*, size_t)> f) { std::lock_guard<std::mutex> lk(mu_); sink_ = std::move(f); }
-rtcm::Stats Client::decoderStats() const { std::lock_guard<std::mutex> lk(mu_); return dec_.stats(); }
 
 void Client::run(Config c) {
     std::string why;

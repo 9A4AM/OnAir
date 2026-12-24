@@ -289,7 +289,6 @@ bool RdsLive::listen(int port, bool lan, const std::string& token, std::string& 
     });
     return true;
 }
-int RdsLive::listeningPort() const { return p_->run ? p_->port : 0; }
 
 // ---------------------------------------------------------------- file watch
 void RdsLive::watchFile(const std::string& path) {
@@ -320,6 +319,5 @@ void RdsLive::watchFile(const std::string& path) {
         }
     });
 }
-std::string RdsLive::watchedFile() const { std::lock_guard<std::mutex> lk(p_->mu); return p_->file; }
 
 } // namespace dect2

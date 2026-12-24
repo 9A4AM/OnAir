@@ -859,10 +859,6 @@ void WideSession::setVoiceAudioFocus(int mode, int entryId) {
     p_->hunterFocusEntry.store(entryId, std::memory_order_relaxed);
 }
 void WideSession::setAudioSink(VfoBank::Sink s) { std::lock_guard<std::mutex> lk(p_->sinkMu); p_->sink = std::move(s); }
-bool WideSession::vfoStatusOf(int id, VfoStatus& s) const {
-    for (const VfoStatus& v : p_->vfo.status()) if (v.id == id) { s = v; return true; }
-    return false;
-}
 int WideSession::identCount() const { return p_->identStarted.load(); }
 
 } // namespace dect2

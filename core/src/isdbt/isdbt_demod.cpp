@@ -265,7 +265,6 @@ struct Demod::Impl {
     uint8_t tmccBits[2][kSymbolsPerFrame] = {};            // [0] differential segments, [1] synchronous ones
     std::vector<std::pair<int, int>> tmccCar;              // (carrier, 0 differential / 1 synchronous)
     std::vector<cf32> eq;
-    std::vector<float> chDb;
     // time de-interleaver: delay lines per segment and data carrier
     std::vector<std::vector<cf32>> tiV;
     std::vector<std::vector<float>> tiN;
@@ -419,7 +418,6 @@ struct Demod::Impl {
                 tiN[(size_t)s * dps + (size_t)i].assign(d, kErasure);
             }
         }
-        chDb.assign((size_t)K, -100.f);
     }
 
     // pilot values of the carriers with constant pilots
@@ -912,8 +910,6 @@ void Demod::channel(std::vector<cf32>& H) const {
     for (int k = I.K - 1; k >= 0; k--) { if (have[(size_t)k]) { last = H[(size_t)k]; seen = true; } else if (!have[(size_t)k] && std::norm(H[(size_t)k]) == 0 && seen) H[(size_t)k] = last; }
 }
 const std::vector<cf32>& Demod::corrected() const { return impl_->trackOn ? impl_->Yd : impl_->prevY; }
-const std::vector<float>& Demod::channelDb() const { return impl_->chDb; }
-uint64_t Demod::symbolsDone() const { return impl_->symbols; }
 
 } // namespace isdbt
 } // namespace dect2

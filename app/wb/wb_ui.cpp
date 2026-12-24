@@ -35,7 +35,6 @@ static struct Dev { bool sel = false; double t0 = 0, t1 = 0, f0 = 0, f1 = 0; int
 static std::mutex gDropMu;
 static std::string gDrop;
 
-bool haveSource() { return S().src != nullptr; }
 double rateHz() { return S().src ? S().src->rate() : 1; }
 
 std::string fmtFreq(double hz, int d) {

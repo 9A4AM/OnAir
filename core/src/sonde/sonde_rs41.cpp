@@ -321,7 +321,6 @@ Rs41Decoder::Rs41Decoder() : p_(std::make_unique<Impl>()) { p_->frame.assign(kRs
 Rs41Decoder::~Rs41Decoder() = default;
 double Rs41Decoder::announcedFreqHz() const { return p_->freqHz; }
 int Rs41Decoder::calibrationDone() const { return p_->calDone; }
-uint64_t Rs41Decoder::framesBadHeaderOk() const { return p_->badHeaderOk; }
 
 void Rs41Decoder::reset() {
     p_->sr = 0; p_->collecting = false; p_->bitCount = 0; p_->lastTime = -1;
@@ -487,8 +486,6 @@ void Rs41Decoder::push(const uint8_t* sym, size_t n, double timeSec, std::vector
         }
     }
 }
-
-std::unique_ptr<SondeBitDecoder> makeRs41Decoder() { return std::make_unique<Rs41Decoder>(); }
 
 // ------------------------------------------------------------------------------------------------ builder
 

@@ -196,7 +196,6 @@ void HfdigMultiBand::feed(const cf32* x, size_t n) {
     m.step(t1 - t0, (double)n / m.rate);
 }
 
-void HfdigMultiBand::setLoadClock(double (*clock)()) { p_->clock = clock; }
 void HfdigMultiBand::testForceLoad(double busy, double block) { p_->step(busy, block); }
 
 MbStatus HfdigMultiBand::status() const {

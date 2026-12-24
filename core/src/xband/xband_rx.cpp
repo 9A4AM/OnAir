@@ -343,8 +343,6 @@ struct XbandReceiver::Impl {
     int prevI = 0, prevQ = 0, nrzPrev = 0;
     hrpt::Viterbi vit;
     wxsat::Deframer def;
-    dect2::SaveStream caduOut;
-    std::mutex caduMu;
     std::vector<uint8_t> frameTmp;
 
     double tStart = 0, lastPub = 0;
@@ -569,8 +567,6 @@ struct XbandReceiver::Impl {
             std::lock_guard<std::mutex> g(store.mu);
             inst.frame(frameTmp.data());
         }
-        std::lock_guard<std::mutex> g2(caduMu);
-        if (caduOut.is_open()) { caduOut.write((const char*)frameTmp.data(), L.caduBytes); tel.caduWritten++; }
     }
 
     // Oceansat-2: DQPSK, one bit a symbol, tried with the two rail orders
@@ -755,13 +751,6 @@ void XbandReceiver::setLogCallback(std::function<void(const std::string&)> cb) {
 int XbandReceiver::profile() const { return p_->P; }
 void XbandReceiver::pushCadu(const uint8_t* cadu) { p_->pushCaduFrame(cadu); }
 void XbandReceiver::finish() { { std::lock_guard<std::mutex> g(p_->store.mu); p_->inst.finish(); } p_->lastPub = 0; p_->maybePublish(0); }
-bool XbandReceiver::setCaduOutput(const std::string& path) {
-    std::lock_guard<std::mutex> g(p_->caduMu);
-    if (p_->caduOut.is_open()) p_->caduOut.close();
-    if (path.empty()) return true;
-    p_->caduOut.open(path, std::ios::binary | std::ios::app);
-    return p_->caduOut.is_open();
-}
 std::vector<uint8_t> XbandReceiver::loopGif(const std::vector<XbProductImage>& frames, int delayCs) const {
     std::vector<xband::XbProduct> v;
     for (const auto& f : frames) { xband::XbProduct p; p.width = f.width; p.height = f.height; p.rgba = f.rgba; v.push_back(std::move(p)); }

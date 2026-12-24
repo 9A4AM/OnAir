@@ -1641,7 +1641,6 @@ void HfdigFtx::setAutoOption(int m, bool on) {
     std::lock_guard<std::mutex> lk(p_->mu);
     if (!on) p_->autoFound[m] = false;
 }
-bool HfdigFtx::autoOption(int m) const { return m >= 0 && m < kFtxModes && ((p_->autoMask.load() >> m) & 1); }
 void HfdigFtx::telemetry(HfdigFtxTelemetry& out) const {
     std::lock_guard<std::mutex> lk(p_->mu);
     out = p_->tel;

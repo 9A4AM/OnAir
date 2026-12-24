@@ -18,7 +18,6 @@ struct QpskEstimate {
 QpskEstimate qpskEstimate(const cf32* z, size_t n);
 
 // the original libm sine, cosine and tanh in the PLL instead of the fast ones (for the test that compares the two; process wide)
-void qpskPllReferenceMath(bool on);
 void dvbsReferencePath(bool on);                         // the whole DVB-S chain as before the speed-up: libm PLL, scalar paths
 bool dvbsReferencePath();
 

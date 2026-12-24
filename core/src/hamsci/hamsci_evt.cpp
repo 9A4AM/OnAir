@@ -49,16 +49,10 @@ double median(std::vector<double> v) {
 }
 }  // namespace
 
-const char* evtKindName(int kind) {
-    static const char* nm[kEvtKinds] = {"Schumann resonance monitor", "Whistler and tweek detector", "Moon echo (EME) test", "Radio Jove", "e-CALLISTO solar bursts", "Aurora / sporadic-E / TEP beacon events"};
-    return nm[std::clamp(kind, 0, (int)kEvtKinds - 1)];
-}
-
 // ===================================================================================================================== implementation
 struct EvtMonitor::Impl {
     int kind;
     double rate = 0, offsetHz = 0, startUnix = 0, thrDb = -1;   // thrDb < 0: the kind's default
-    bool autoLine = true;
     double beaconHz = 0;
     // front end: mix by -offset, integrate and dump by `dec`
     int dec = 1;
@@ -782,8 +776,6 @@ void EvtMonitor::feed(const cf* x, size_t n) { p_->feed(x, n); }
 std::vector<EvtEvent> EvtMonitor::take() { std::vector<EvtEvent> o; o.swap(p_->fresh); return o; }
 const EvtState& EvtMonitor::state() const { return p_->st; }
 void EvtMonitor::setThresholdDb(double db) { p_->thrDb = db; }
-void EvtMonitor::setBeaconOffsetHz(double hz) { p_->beaconHz = hz; p_->autoLine = false; }
-void EvtMonitor::setAutoLine(bool on) { p_->autoLine = on; }
 
 static std::string utcStamp(int64_t u) {
     const std::time_t t = (std::time_t)u;

@@ -95,16 +95,12 @@ struct Qo100Tracker::Impl {
         const double age = now - t.firstSec;
         std::vector<double> w(r.widths.begin(), r.widths.end());
         const double wd = median(w);
-        // duty over the last 30 s, the level spread of the frames with the signal (dB), the spread of the power including the gaps (10 s), key flips
-        int nOn = 0, nAll = 0, flips = 0, n10 = 0;
-        double p1 = 0, p2 = 0;
-        uint8_t prev = 2;
+        // duty over the last 30 s, the level spread of the frames with the signal (dB)
+        int nOn = 0, nAll = 0;
         for (const auto& h : r.hist) {
             if (h.t >= now - 30) { nAll++; nOn += h.on; }
-            if (h.t >= now - 10) { n10++; p1 += h.p; p2 += (double)h.p * h.p; if (prev != 2 && h.on != prev) flips++; prev = h.on; }
         }
         t.duty = nAll ? (float)nOn / nAll : 0.f;
-        const double pm = n10 ? p1 / n10 : 0, cv = pm > 0 ? std::sqrt(std::max(0.0, p2 / n10 - pm * pm)) / pm : 0;
         double sum = 0, sum2 = 0; int ln = 0;
         for (const auto& l : r.lev) if (l.first >= now - 20) { sum += l.second; sum2 += (double)l.second * l.second; ln++; }
         const double sd = ln >= 12 ? std::sqrt(std::max(0.0, sum2 / ln - (sum / ln) * (sum / ln))) : 0;
@@ -277,7 +273,6 @@ void Qo100Tracker::reset() { p_->reset(); }
 void Qo100Tracker::update(const float* db, size_t n, double f0Hz, double binHz, float floorDb, double tSec) { p_->update(db, n, f0Hz, binHz, floorDb, tSec); }
 const std::vector<Qo100Track>& Qo100Tracker::tracks() const { return p_->out; }
 std::vector<Qo100Track>& Qo100Tracker::mutableTracks() { return p_->out; }
-void Qo100Tracker::setDecoderMask(int id, int mask) { for (auto& r : p_->tr) if (r.t.id == id) r.t.decMask = mask; }
 void Qo100Tracker::setIdentified(int id, const std::string& name, int cls) {
     for (auto& r : p_->tr) if (r.t.id == id) { r.t.idName = name; r.idCls = cls; }
 }
@@ -347,7 +342,6 @@ std::vector<std::string> qo100CallsFromText(const std::string& text, bool spoken
 // ---- conversations -------------------------------------------------------------------------------------------------------------------------
 
 struct Qo100Conversations::Impl {
-    struct Spurt { double lo; float lev; };
     struct Cluster { double lo; float lev; int n; };
     struct Conv {
         Qo100Conversation c;

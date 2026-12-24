@@ -1999,7 +1999,6 @@ bool Capture::result(Result& out, uint64_t& seq) const {
     out = p_->res; seq = p_->seq;
     return true;
 }
-double Capture::regionCentre() const { std::lock_guard<std::mutex> lk(p_->mu); return p_->cOff; }
 void Capture::keepSamples(bool on) {
     std::lock_guard<std::mutex> lk(p_->mu);
     p_->keep = on;

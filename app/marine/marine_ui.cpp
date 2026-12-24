@@ -655,19 +655,6 @@ void uploadFax(App& a) {
     presentLast(false);
 }
 
-// a picture as PNG, where the user picks
-std::string saveFaxImage(const dect2::FaxImage& im, const std::string& name) {
-    if (im.width <= 0 || im.height <= 0) return "";
-    const std::string path = saveFileDialog(name.c_str());
-    if (path.empty()) return "";
-    std::vector<uint8_t> rgba((size_t)im.width * im.height * 4);
-    for (size_t i = 0; i < im.pix.size() && i * 4 + 3 < rgba.size(); i++) {
-        rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = im.pix[i];
-        rgba[i * 4 + 3] = 255;
-    }
-    return gfx::writePng(path.c_str(), rgba.data(), im.width, im.height) ? "saved " + path : "could not write " + path;
-}
-
 void saveFax() {
     if (S.last.width <= 0 || S.last.height <= 0) return;
     const std::string path = saveFileDialog("weather-fax.png");

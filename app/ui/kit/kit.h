@@ -46,7 +46,6 @@ bool collapsingSection(const char* title, bool openByDefault = true);
 // a row that wraps: items go on one line while they fit, then continue on the next. Nothing is ever clipped.
 void beginFlow(float rightReserve = 0);                  // rightReserve: width kept at the end for a right-aligned group
 void flowItem(float width);                              // call before each item with its width; wraps when it does not fit
-void flowRight(float width);                             // the next item goes to the right edge of the first line (if there is room)
 void endFlow();
 
 bool beginTable(const char* id, int columns, const char* const* headers = nullptr);   // thin row separators, rowH rows

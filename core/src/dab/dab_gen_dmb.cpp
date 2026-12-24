@@ -543,8 +543,6 @@ Source::~Source() = default;
 bool Source::ok() const { return p_->ok; }
 int Source::packetsPerLoop() const { return p_->P; }
 bool Source::hasAudio() const { return p_->audio; }
-const std::vector<std::vector<uint8_t>>& Source::videoAccessUnits() const { return p_->video; }
-const std::vector<std::vector<uint8_t>>& Source::audioAccessUnits() const { return p_->aac; }
 const std::vector<uint8_t>& Source::audioSpecificConfig() const { return p_->asc; }
 void Source::tsPacket(int64_t k, uint8_t out[188]) { p_->packet(k, out); }
 

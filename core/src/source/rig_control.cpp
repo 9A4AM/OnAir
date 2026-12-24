@@ -142,17 +142,6 @@ RigDetectResult detectRig(const std::vector<std::pair<int, int>>& plan, const st
     return r;
 }
 
-bool hamlibProbe(int model, const std::string& path, int baud, std::string& err) {
-    HamlibLink l;
-    HamlibConn c;
-    c.model = model; c.path = path; c.baud = baud; c.timeoutMs = 400; c.retries = 0;
-    if (!l.open(c, err)) return false;
-    double hz = 0;
-    const bool ok = l.getFreq(hz, err) && hz > 0;
-    l.close();
-    return ok;
-}
-
 int pairRigAudio(const HamlibRig& r, const std::vector<RigModelInfo>& all, const std::vector<std::string>& outputs) {
     const int i = findRigModel(all, r.model);
     const std::string model = i >= 0 ? squash(all[i].model) : std::string();

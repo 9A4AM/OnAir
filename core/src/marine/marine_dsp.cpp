@@ -291,11 +291,6 @@ double Spectrum::noisePerBin() const {
     return (double)v[v.size() / 2] * 1.05 + 1e-30;
 }
 
-double Spectrum::freqPower(double hz) const {
-    const int k = (int)std::lround(hz / binHz());
-    return avg_[(size_t)(((k % kN) + kN) % kN)];
-}
-
 Spectrum::Fsk Spectrum::findFsk(double shiftHz, double searchHz) const {
     Fsk r;
     if (!primed_) return r;
