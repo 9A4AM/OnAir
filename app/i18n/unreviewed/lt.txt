@@ -3070,7 +3070,6 @@ Scanning the span: %.0f s of signal. Pages come in bursts, so give it a minute.
 Frequency MHz
 Pages
 no pages yet
-least attenuation: this radio sets its own level
 can be damaged by strong signals
 The amp can fry itself on strong signals while it is on. Leave it off unless the antenna is weak and nothing strong is near.
 IP datagrams
@@ -4210,7 +4209,6 @@ Schedule
 min
 Open TS file...##tvopents
 Plays a transport stream (.ts) from disk in the player, T2-MI recordings too.
-Choose a signal first.
 Radio filter
 The radio's analogue filter in front of its transmit converter. Automatic follows the sample rate (about 95 percent of it; the HackRF picks its own nearest width). A width is sent to the driver as typed; the driver takes its nearest.
 Automatic##txbw
@@ -4334,7 +4332,6 @@ Clear##tvudp
 Listen on udp://@:1234##tvudp
 Send an MPEG-TS stream here from OBS, ffmpeg or another program, for example ffmpeg ... -f mpegts udp://127.0.0.1:1234. Type the address in the video file field to change the port or to join a multicast group (udp://239.1.1.1:1234); RTP works too. When nothing arrives the transmitter sends null packets, when too much arrives the oldest packets are dropped.
 Listening on %s: %llu packets in, %llu queued, %llu null packets inserted, %llu dropped, %llu re-syncs
-Send the microphone or a file with the modulation above, instead of the test signal
 Multiplex
 Network name
 Provider

@@ -367,7 +367,6 @@ void advancedPopup(App& a, bool running) {
                     a.agcAmpAllow = allow;
                     plat::prefs().setI(("agcamp." + radioKeyOf(a.devices[(size_t)a.devIdx])).c_str(), allow ? 1 : 0);
                     plat::prefs().flush();
-                    a.agc.setAmpAllowed(allow);
                     changed = true;
                 }
                 if (allow) { ImGui::SameLine(); ImGui::TextColored(pal::warnAmber(), "(!) %s", tr("can be damaged by strong signals")); }
@@ -669,10 +668,10 @@ void autogainControl(App& a, bool vertical, bool running) {
             if (ImGui::Selectable(tr(kModeNames[i]), i == cur)) {
                 if (i == 0) {
                     if (s.oneShot != ag::AgMode::Off) startMode(a, ag::AgMode::Off);
-                    a.agcOn = false; agcReset(a);
+                    a.agcOn = false;
                     if (a.tune.radio.erase("gainsplit") && a.engine.running()) a.engine.retune(a.tune);   // #870: manual gain drops Auto's split choice
                 }
-                else { if (s.oneShot != ag::AgMode::Off) startMode(a, ag::AgMode::Off); a.agcOn = true; agcReset(a); }
+                else { if (s.oneShot != ag::AgMode::Off) startMode(a, ag::AgMode::Off); a.agcOn = true; }
                 savePrefs(a);
             }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(kModeTips[i]));
@@ -694,7 +693,7 @@ void autogainControl(App& a, bool vertical, bool running) {
         sameLineIf(ImGui::CalcTextSize(tr("Undo gain")).x + 2.f * ImGui::GetStyle().FramePadding.x, 6 * gUi);
         if (ImGui::Button(tr("Undo gain"))) {
             a.tune.lnaDb = s.undoTune.lnaDb; a.tune.vgaDb = s.undoTune.vgaDb; a.tune.gainDb = s.undoTune.gainDb; a.tune.radio = s.undoTune.radio;
-            a.agcOn = s.undoAgc; agcReset(a);
+            a.agcOn = s.undoAgc;
             if (a.engine.running()) { a.tune.centerHz = settingsRetuneCentreHz(a); a.engine.retune(a.tune); }
             s.undoable = false;
             savePrefs(a);
@@ -775,8 +774,6 @@ bool autogainRun(App& a, int how) {
     if (how == 1) a.agcOn = true;
     return true;
 }
-bool autogainBusy(const App& a) { return S(a).oneShot != ag::AgMode::Off && S(a).c.active(); }
-std::string autogainResult(const App& a) { return S(a).result; }
 std::string autogainStatusJson(App& a) {
     (void)a;
     return ag::autogainJson(S(a).c, ImGui::GetTime());

@@ -466,7 +466,6 @@ void channelWidthPopup(App& a) {
 static const slook::LookSet& curLook(const App& a) { return slook::lookSet(a.specLook); }
 static bool lookOn(const App& a) { return !curLook(a).classic; }
 static ImVec4 v4(const slook::Rgba& c, float alphaMul = 1.f) { return ImVec4(c.r, c.g, c.b, c.a * alphaMul); }
-const slook::LookSet* specLookActive(const App& a) { return lookOn(a) ? &curLook(a) : nullptr; }
 
 // the plot look of the spectrum (with its axis strip) or of the waterfall (the grid carried over the picture); both get the same font,
 // size, label mode and reference, so their ticks and grid lines are the same
@@ -1057,17 +1056,6 @@ void freqZoomSlider(App& a) {
     if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
 }
 
-bool specDbRangeKeys(App& a) {
-    float lo = a.yMin, hi = a.yMax;
-    if (!dbKeyStep(lo, hi)) return false;
-    a.yMin = lo;
-    a.yMax = hi;
-    a.wf.autoTrack = a.specAutoDb = false;
-    a.wf.minDb = lo;
-    a.wf.maxDb = hi;
-    return true;
-}
-
 // Ctrl+PageUp / Ctrl+PageDown: the view steps up or down in frequency by its own width
 static void freqPageKeys() {
     if (!(gXHi > gXLo)) return;
@@ -1108,12 +1096,6 @@ void specFreqViewUpdate(const App& a) {
     lastFs = fs;
 }
 
-void specFreqViewShift(double deltaMHz) {
-    if (!std::isfinite(deltaMHz) || !(gXHi > gXLo)) return;
-    gXLo += deltaMHz;
-    gXHi += deltaMHz;
-}
-
 void specFreqViewRequestSpan(double spanMhz) {
     if (!(spanMhz > 0) || !std::isfinite(spanMhz)) return;
     gPendSpanMhz = spanMhz;
@@ -1124,30 +1106,6 @@ void specFreqViewGet(double& loMhz, double& hiMhz) {
     loMhz = gXLo;
     hiMhz = gXHi;
 }
-
-void specFreqViewWheel(App& a, float mouseNorm, float wheel, double& loMhz, double& hiMhz) {
-    const double fs = (a.engine.sampleRate() > 0 ? a.engine.sampleRate() : a.tune.sampleRate) / 1e6;
-    const double rc = radioCenterMhz(a);
-    const double bLo = rc - fs / 2, bHi = rc + fs / 2;
-    loMhz = gXLo;
-    hiMhz = gXHi;
-    if (!(hiMhz > loMhz)) { loMhz = bLo; hiMhz = bHi; }
-    mouseNorm = std::max(0.f, std::min(1.f, mouseNorm));
-    const double span = hiMhz - loMhz;
-    const double center = loMhz + mouseNorm * span;
-    const double factor = wheel > 0 ? 0.88 : 1.0 / 0.88;
-    double nspan = std::min(fs, std::max(fs / 512.0, span * factor));
-    loMhz = center - mouseNorm * nspan;
-    hiMhz = loMhz + nspan;
-    if (loMhz < bLo) { loMhz = bLo; hiMhz = loMhz + nspan; }
-    if (hiMhz > bHi) { hiMhz = bHi; loMhz = hiMhz - nspan; }
-    gXLo = loMhz;
-    gXHi = hiMhz;
-    syncSpecZoomFromFreqView(a);
-}
-
-float specPlotBwBtnW() { return gBwBtnW; }
-float specPlotWideBtnW() { return gWideBtnW; }
 
 float specCornerPopup(App& a, const char* label, const char* popId, ImVec2 plotMin, ImVec2 plotSize, float rightUsed, float reserveLeft, float dropY, bool on, const char* tip, void (*body)(App&)) {
     return cornerPopup(a, label, popId, plotMin, plotSize, rightUsed, reserveLeft, dropY, on, tip, body);
@@ -2616,19 +2574,6 @@ void spectrumWaterfall(App& a, float& frac, bool drag) {
         const double d = glfwGetTime() - tPlot0;
         acc += d; mx = std::max(mx, d); n++;
         if (glfwGetTime() - t0 > 2.0) { fprintf(stderr, "plots: %.3f ms avg / %.2f ms max per frame (%d frames, %.0fx%.0f px)\n", 1e3 * acc / n, 1e3 * mx, n, (double)w, (double)h); acc = mx = 0; n = 0; t0 = glfwGetTime(); }
-    }
-}
-
-void histogramPlot(App& a, ImVec2 size) {
-    if (plt::BeginPlot("##hist", size, plt::Flags_NoLegend | plt::Flags_NoTitle)) {
-        plt::SetupAxes("|sample| (fraction of full scale)", "count");
-        plt::SetupAxisScale(plt::Y1, plt::Scale_Log10);
-        plt::SetupAxisLimits(plt::X1, 0, 1, plt::Cond_Once);
-        float h[64], x[64];
-        for (int i = 0; i < 64; i++) { h[i] = (float)std::max<uint32_t>(1, a.spec.stats.hist[i]); x[i] = (i + 0.5f) / 64; }
-        plt::Spec bs; bs.FillColor = pal::accent(0.8f);
-        plt::PlotBars("adc", x, h, 64, 1.0 / 64, bs);
-        plt::EndPlot();
     }
 }
 

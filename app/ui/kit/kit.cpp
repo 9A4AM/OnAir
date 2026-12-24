@@ -217,11 +217,6 @@ void flowItem(float width) {
     }
     gFlow.first = false;
 }
-void flowRight(float width) {
-    const float x = gFlow.right - width;
-    if (x > ImGui::GetItemRectMax().x + px(tokens().s6)) { ImGui::SameLine(); ImGui::SetCursorScreenPos(ImVec2(x, ImGui::GetItemRectMin().y)); }
-    gFlow.first = false;
-}
 void endFlow() {}
 
 bool beginTable(const char* id, int columns, const char* const* headers) {

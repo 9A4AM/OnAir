@@ -35,10 +35,6 @@ ImU32 ttxColour(int c, float alpha) {
 // ---- programme guide helpers
 int64_t utcNowOf(const App& a) { return a.ts.utcNow ? a.ts.utcNow : (int64_t)time(nullptr); }
 
-void overviewTab(App& a) {
-    spectrumWaterfall(a, specWaterfallSplit(), true);   // the boundary is a divider you can drag, as in SDR++
-}
-
 void receiverTab(App& a) {
     if (const ModeUi* mu = modeUi(a.family)) if (mu->receiver) { modeset::Scope ms(a.family); mu->receiver(a); return; }
     if (a.dabMode) { dabEnsembleTab(a); return; }

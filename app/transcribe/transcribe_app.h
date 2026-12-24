@@ -41,7 +41,6 @@ void shotReport();   // dev (--shot): the status line, the counters and every tr
 // ---- Auto subtitles (docs/TRANSCRIBE.md): captions from the speech of the sound you hear, on a receiver's overlay
 bool captionsActive();                       // switched on and a speech model is loaded
 bool captionsWanted(int standard);           // on for this mode (switch, per-mode tick)
-bool captionsIsTv(int standard);             // the captions go over the picture (the TV overlay), not into a window
 void captionsWindow(App& a);                 // the caption window of the receiver being heard (not for TV modes); call once per frame
 // Over the TV picture, drawn by the subtitle overlay. broadcastPresent: the programme has DVB / teletext subtitles.
 void captionsOverlay(App& a, ImDrawList* dl, ImVec2 p0, ImVec2 size, bool broadcastPresent);

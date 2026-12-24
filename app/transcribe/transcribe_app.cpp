@@ -1415,7 +1415,6 @@ std::string exportNow(App& a, int rx, bool vtt) {
 
 bool captionsActive() { load(); return C.cap && backendReady(); }
 bool captionsWanted(int standard) { load(); return C.cap && C.capModes.count(standard) && dect2::captionStandardEligible(standard); }
-bool captionsIsTv(int standard) { return isTvStandard(standard); }
 bool captionsShowBroadcast() { load(); return dect2::showBroadcastSubs((dect2::CaptionSource)C.capSource); }
 
 void captionText(ImDrawList* dl, ImVec2 p0, ImVec2 size, const std::string& text) {

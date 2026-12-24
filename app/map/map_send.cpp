@@ -715,10 +715,6 @@ void beginSend(App& s) {
     mapLog("send enabled origin=%s station=%s", originOf(s).c_str(), s.mapStationId.c_str());
 }
 
-void forgetHeard() {
-    for (auto& kv : gRun) { kv.second.heard.clear(); kv.second.primed = false; }
-}
-
 void stopSend(App& s) {
     s.mapSend = false;
     savePrefs(s);
