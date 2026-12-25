@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
+
+// The pure decisions of the channel scanner (dect2/engine/scan_steps.h).
+#include "dect2/engine/scan_steps.h"
+#include <cstdio>
+#include <random>
+
+using namespace dect2;
+
+static int fails = 0;
+#define CHECK(c, ...) do { if (!(c)) { printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
+
+struct Station { double offMhz, snrDb; };
+struct Kind { const char* name; double chBw, occupied, fs; };   // occupied: the full width of the signal's spectrum
+
+// Six frames of a spectrum: noise at -90 dBFS and flat stations with steep sides, every bin a chi-square draw (one FFT block a frame)
+static ScanOccupancy look(const Kind& k, const std::vector<Station>& st, std::mt19937& rng, double noiseDb = -90) {
+    ScanOccupancy o(k.chBw);
+    std::exponential_distribution<double> e(1.0);
+    const size_t n = 4096;
+    std::vector<float> d(n);
+    for (int fr = 0; fr < 6; fr++) {
+        for (size_t b = 0; b < n; b++) {
+            const double f = ((double)b / n - 0.5) * k.fs;
+            double p = 1;
+            for (const Station& s : st) if (std::fabs(f - s.offMhz) < k.occupied / 2) p += std::pow(10.0, s.snrDb / 10);
+            d[b] = (float)(noiseDb + 10 * std::log10(p * e(rng) + 1e-9));
+        }
+        o.add(d, k.fs);
+    }
+    return o;
+}
+
+// the rule as it was: the mean level inside against the median of all bins beside the channel
+static double oldRule(const Kind& k, const std::vector<Station>& st) {
+    std::vector<double> beside;
+    for (int b = 0; b < 4096; b++) {
+        const double f = (b / 4096.0 - 0.5) * k.fs, a = std::fabs(f);
+        if (!(a > k.chBw * 0.56 && a < k.fs * 0.47)) continue;
+        double p = 1;
+        for (const Station& s : st) if (std::fabs(f - s.offMhz) < k.occupied / 2) p += std::pow(10.0, s.snrDb / 10);
+        beside.push_back(10 * std::log10(p));
+    }
+    std::sort(beside.begin(), beside.end());
+    return 10 * std::log10(1 + std::pow(10.0, st[0].snrDb / 10)) - beside[beside.size() / 2] + 1.6;   // 1.6 dB: mean against median of a chi-square
+}
+
+static void neighbours() {
+    std::mt19937 rng(58);
+    const Kind kinds[] = {{"ATSC", 6, 5.95, 8}, {"ISDB-T", 6, 5.58, 8}, {"ATSC 3.0", 6, 5.83, 8}, {"DTMB", 8, 7.94, 10}, {"DVB-T", 8, 7.61, 10}, {"DVB-T2 ext", 8, 7.77, 10}};
+    const double inf = std::numeric_limits<double>::infinity();
+    for (const Kind& k : kinds) {
+        for (double snr : {25.0, 12.0, 6.0}) {
+            const double one = look(k, {{0, snr}, {k.chBw, snr}}, rng).occupancyDb(inf), two = look(k, {{0, snr}, {k.chBw, snr}, {-k.chBw, snr}}, rng).occupancyDb(inf);
+            printf("  %-10s %2.0f dB: one equal neighbour %.1f dB, two %.1f dB (before: %.1f)\n", k.name, snr, one, two, oldRule(k, {{0, snr}, {k.chBw, snr}, {-k.chBw, snr}}));
+            CHECK(one >= 5 && two >= 5, "%s at %.0f dB beside equal neighbours reads empty", k.name, snr);
+        }
+        // the gaps are filled as well (a station off its raster): the channels visited before tell the floor
+        const ScanOccupancy full = look({k.name, k.chBw, k.chBw * 1.2, k.fs}, {{0, 20}, {k.chBw, 20}, {-k.chBw, 20}}, rng);
+        ScanFloors fl;
+        fl.add(look(k, {{40, 0}}, rng).floorDb());
+        CHECK(full.occupancyDb(inf) < 5 && full.occupancyDb(fl.lowest()) >= 15, "%s: the floor of the channel before is not used", k.name);
+        double worst = 0, worstBeside = 0;
+        for (int i = 0; i < 60; i++) {   // an empty channel stays empty, also between two strong ones
+            fl.add(look(k, {{40, 0}}, rng).floorDb());
+            worst = std::max(worst, look(k, {{40, 0}}, rng).occupancyDb(fl.lowest()));
+            worstBeside = std::max(worstBeside, look(k, {{k.chBw, 30}, {-k.chBw, 30}}, rng).occupancyDb(fl.lowest()));
+        }
+        printf("  %-10s empty: at most %.1f dB, between strong ones %.1f dB\n", k.name, worst, worstBeside);
+        CHECK(worst < 3.5 && worstBeside < 3.5, "%s: an empty channel reads occupied", k.name);
+    }
+    ScanFloors f;
+    for (double v : {-99.0, -90.0, -91.0, -92.0}) f.add(v);
+    CHECK(f.lowest() == -92, "only the last three floors count");
+    f.clear();
+    CHECK(!std::isfinite(f.lowest()), "none after clear()");
+}
+
+// An engine whose reset is over before setBandwidth() returns (the analysis loop runs on another thread)
+struct FakeEngine {
+    double bw = 8; uint64_t resets = 0; int calls = 0;
+    double activeBandwidth() const { return bw; }
+    uint64_t resetCount() const { return resets; }
+    void setBandwidth(double m) { calls++; if (m != bw) { bw = m; resets++; } }
+};
+
+static void width() {
+    FakeEngine e;
+    auto run = [&](double mhz) { const auto t = std::chrono::steady_clock::now(); scanSetWidth(e, mhz, [] { return false; }); return std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count(); };
+    const double changed = run(7), same = run(7);
+    printf("  width change %.3f s, same width %.3f s\n", changed, same);
+    CHECK(changed < 0.3 && e.bw == 7 && e.calls == 1, "a reset that is already over is waited for");
+    CHECK(same < 0.3 && e.calls == 1, "the width the engine has already is waited for");
+}
+
+int main() {
+    neighbours();
+    width();
+    printf(fails ? "scan steps: FAILED\n" : "scan steps: ok\n");
+    return fails ? 1 : 0;
+}
