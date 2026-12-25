@@ -91,6 +91,7 @@ struct AtvReceiver::Impl {
     bool fmSyncLow = true;
     uint64_t fmFlipAt = 0;
     // FM video: the pre-emphasis and the sound subcarrier
+    int fmAutoEmph = 0;                 // 625 or 525: automatic found pre-emphasis and undoes it
     std::atomic<int> fmEmph{0}, fmSndAsk{0};
     int fmSndKhz = 0;                   // the subcarrier being played, 0 none
     static constexpr int kFmSndN = 4096;
@@ -211,12 +212,12 @@ struct AtvReceiver::Impl {
 
     // An RTL-SDR and other slow radios: what they show of the channel is enough for the picture (2 Msps: 1.5 MHz of it), with the vision carrier
     // in view. Colour and sound come with the width (6 Msps holds a whole system M channel).
-    static bool interpolates(double rate, int mod) { return mod == 0 && rate >= atvTuning().minSampleRate - 1 && rate < 7.9e6; }
+    static bool interpolates(double rate, int mod) { return mod == 0 && rate >= atvTuning().minSampleRate - 1 && rate < 9.5e6; }
     void configure(double rate) {
         inRate = rate;
         upOn = interpolates(rate, modulation.load());
         if (upOn) {
-            const double wide = rate * std::ceil(7.9e6 / rate);
+            const double wide = rate * std::ceil(9.5e6 / rate);
             if (up.configure(rate, wide)) { up.reset(); rate = wide; } else upOn = false;
         }
         for (AtvCarrierSearch* s : {&search, &searchInv, &searchRaw, &searchRawInv}) s->setBand(upOn ? inRate / 2 : 0);
@@ -370,7 +371,7 @@ struct AtvReceiver::Impl {
     }
 
     void startFm() {
-        fm.reset();
+        fm.reset(); fmAutoEmph = 0;
         fmSndKhz = 0; fmSndRestart(); fmSndNext = 0; fmSndNo.clear();
         fmSyncLow = true; fm.setSyncLow(true);
         search.setMonitor(true);          // the spectrum for the display
@@ -637,7 +638,8 @@ struct AtvReceiver::Impl {
         nIn += m;
         search.feed(xd.data(), m);
         const int em = fmEmph.load();
-        fm.setEmphasis(em == 1 ? 625 : em == 2 ? 525 : 0);
+        const int undo = em == 1 ? 625 : em == 2 ? 525 : fmAutoEmph;
+        fm.setEmphasis(undo); video.setEmphasisUndone(undo != 0);
         fm.setKeepRaw(fmSndAsk.load() != 0 && mode == kRun);
         const size_t nv = fm.process(xd.data(), m);
         if (!fm.raw().empty()) fmSound();
@@ -645,6 +647,7 @@ struct AtvReceiver::Impl {
         if (nv) {
             // the colour is demodulated from the i and q of the radio side: here the analytic signal of the video
             video.process(fm.v(), fm.i(), fm.q(), nv);
+            if (video.preEmphasised() && !fmAutoEmph) { fmAutoEmph = video.info().lines == 525 ? 525 : 625; video.reset(); log("analog TV, FM video: the signal has pre-emphasis, undone"); }
             if (snowOn.load() && mode != kRun) snowFeed(fm.v(), nv, fm.videoRate());
         }
         if (mode == kTrial) {

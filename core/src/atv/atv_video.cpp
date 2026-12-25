@@ -28,6 +28,7 @@ void AtvVideo::setParams(const AtvVideoParams& p) {
     }
     if (re && s.fmtKnown) {
         if (p.forceColour >= 0 || !s.colourCapable) s.colourKind = s.startColour();
+        else s.restartColour();          // back to automatic: look at the signal again
         s.makeFormat(s.fmt.lines);
     }
 }
@@ -42,6 +43,8 @@ void AtvVideo::setMirrored(bool on) { p_->mirroredHint = on; }
 bool AtvVideo::positive() const { return p_->pol < 0; }
 void AtvVideo::setSlicerWidth(double us) { p_->setSlicerWidth(us); p_->fullReset(); }
 void AtvVideo::setNoiseScale(double s) { p_->noiseScale = s; }
+bool AtvVideo::preEmphasised() const { return p_->fmVideo && p_->preEmph; }
+void AtvVideo::setEmphasisUndone(bool on) { p_->emphUndone = on; if (on) p_->preEmph = false; }
 void AtvVideo::setFmVideo(bool on) { p_->fmVideo = on; }
 void AtvVideo::process(const float* v, const float* i, const float* q, size_t n) { p_->process(v, i, q, n); }
 bool AtvVideo::wantSyncDetector() const { return p_->phaseLockedFlag && p_->loopRunning; }

@@ -51,7 +51,7 @@ struct State {
     bool sndPll = false;                        // FM sound: phase-locked loop demodulator (off: the discriminator)
     int pushedSndPll = -1;
     int fmSnd = -1, pushedFmSnd = -9;           // FM video: the sound subcarrier in kHz, -1 found by itself, 0 off
-    int fmEmph = 0, pushedFmEmph = -1;          // FM video: pre-emphasis 0 none, 1 625 lines, 2 525 lines
+    int fmEmph = 0, pushedFmEmph = -1;          // FM video: pre-emphasis 0 automatic, 1 625 lines, 2 525 lines
     int denoise = -1;                           // temporal noise reduction: -1 automatic (slows the drawing of a still picture), 0 off, 1 light, 2 medium, 3 strong
     int pushedDenoise = -9;
     int pushedSnow = -1, pushedSoundSys = -1, pushedDualCh = -1;
@@ -818,7 +818,7 @@ void tuner(App& a, bool& retune) {
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Where the sound sits above the picture. Automatic finds it."));
         nextIf(260);
-        const char* emn[] = {tr("None"), tr("625 lines"), tr("525 lines")};
+        const char* emn[] = {tr("Automatic"), tr("625 lines"), tr("525 lines")};
         ImGui::TextDisabled("%s", tr("Pre-emphasis")); ImGui::SameLine(0, 5 * gUi);
         ImGui::SetNextItemWidth(fit(110));
         if (ImGui::BeginCombo("##atvfmem", emn[S.fmEmph])) {
