@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
-#include <map>
 
 namespace dect2 {
 namespace autodet {
@@ -88,17 +87,21 @@ TvLook lookTv(const cf32* iq, size_t n, double rate, LookMode mode, double cutMh
         for (size_t i = 0; i < m; i++) { const cf32 a = x[i], b = x[i + l]; re += a.real() * b.real() + a.imag() * b.imag(); im += a.imag() * b.real() - a.real() * b.imag(); }
         colour += 2 * (re * re + im * im) / ((double)m * (double)m * p * p);
     }
-    std::map<size_t, std::vector<std::complex<double>>> sums;   // per lag: the running sum of x[n] x*[n+L]
-    double lastLag = -1;
-    for (const Hyp& h : hypotheses(mode, widths)) {
-        if (h.lag != lastLag) { sums.clear(); lastLag = h.lag; }
-        const int slack = (int)std::ceil(h.lag * rate * 1e-4 - 0.3);
+    // the running sum of x[n] x*[n+L], for one lag at a time: 16 bytes a sample, and a 32K symbol has nine lags to try
+    std::vector<std::complex<double>> cs;
+    const std::vector<Hyp> hyps = hypotheses(mode, widths);
+    for (size_t g0 = 0, g1 = 0; g0 < hyps.size(); g0 = g1) {
+        const double lag = hyps[g0].lag;
+        while (g1 < hyps.size() && hyps[g1].lag == lag) g1++;   // the guard intervals of one symbol length share the sums
+        const int slack = (int)std::ceil(lag * rate * 1e-4 - 0.3);
         for (int d = -slack; d <= slack; d++) {
+          cs.clear();
+          for (size_t hi = g0; hi < g1; hi++) {
+            const Hyp& h = hyps[hi];
             const size_t L = (size_t)(std::llround(h.lag * rate) + d), W = (size_t)std::max(1LL, std::llround(h.window * rate) - 1);
             const double P = h.period * rate * (double)L / (h.lag * rate);
             if ((double)L + P > (double)n) continue;
             const size_t M = n - L;
-            auto& cs = sums[L];
             if (cs.empty()) {
                 cs.resize(M + 1);
                 double re = 0, im = 0;
@@ -118,6 +121,7 @@ TvLook lookTv(const cf32* iq, size_t n, double rate, LookMode mode, double cutMh
                 const double z = std::abs(s - mean * cnt) / std::sqrt(cnt * colour) / p;
                 if (z > best.z) { best.z = z; best.std = h.std; best.sure = h.sure; best.chanMhz = h.chan; best.fftK = h.k; }
             }
+          }
         }
     }
     if (!best.named()) { best.std = TvUnknown; best.sure = false; }
