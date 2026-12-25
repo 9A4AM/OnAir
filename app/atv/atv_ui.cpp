@@ -51,7 +51,7 @@ struct State {
     bool sndPll = false;                        // FM sound: phase-locked loop demodulator (off: the discriminator)
     int pushedSndPll = -1;
     int fmSnd = -1, pushedFmSnd = -9;           // FM video: the sound subcarrier in kHz, -1 found by itself, 0 off
-    int fmEmph = 0, pushedFmEmph = -1;          // FM video: pre-emphasis 0 automatic, 1 625 lines, 2 525 lines
+    int fmEmph = 0, pushedFmEmph = -1;          // FM video: pre-emphasis 0 automatic, 1 625 lines, 2 525 lines, 3 none
     int denoise = -1;                           // temporal noise reduction: -1 automatic (slows the drawing of a still picture), 0 off, 1 light, 2 medium, 3 strong
     int pushedDenoise = -9;
     int pushedSnow = -1, pushedSoundSys = -1, pushedDualCh = -1;
@@ -107,7 +107,7 @@ void loadState() {
     S.sndGate = plat::prefs().getI("atvSndGate", 0) != 0;
     S.sndPll = plat::prefs().getI("atvSndPll", 0) != 0;
     S.fmSnd = (int)std::clamp(plat::prefs().getI("atvFmSnd", -1), -1L, 10000L);
-    S.fmEmph = (int)std::clamp(plat::prefs().getI("atvFmEmph", 0), 0L, 2L);
+    S.fmEmph = (int)std::clamp(plat::prefs().getI("atvFmEmph", 0), 0L, 3L);
 }
 
 const ImVec4 kDim(0.62f, 0.65f, 0.68f, 1);
@@ -818,11 +818,11 @@ void tuner(App& a, bool& retune) {
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Where the sound sits above the picture. Automatic finds it."));
         nextIf(260);
-        const char* emn[] = {tr("Automatic"), tr("625 lines"), tr("525 lines")};
+        const char* emn[] = {tr("Automatic"), tr("625 lines"), tr("525 lines"), tr("None")};
         ImGui::TextDisabled("%s", tr("Pre-emphasis")); ImGui::SameLine(0, 5 * gUi);
         ImGui::SetNextItemWidth(fit(110));
         if (ImGui::BeginCombo("##atvfmem", emn[S.fmEmph])) {
-            for (int i = 0; i < 3; i++) if (ImGui::Selectable(emn[i], S.fmEmph == i)) { S.fmEmph = i; plat::prefs().setI("atvFmEmph", i); }
+            for (int i : {0, 3, 1, 2}) if (ImGui::Selectable(emn[i], S.fmEmph == i)) { S.fmEmph = i; plat::prefs().setI("atvFmEmph", i); }
             ImGui::EndCombo();
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Most amateur TV transmitters use CCIR 405 pre-emphasis, FPV links do not. Choose the line count when the picture shows hard white and black edges."));

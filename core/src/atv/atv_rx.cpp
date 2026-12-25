@@ -640,7 +640,7 @@ struct AtvReceiver::Impl {
         nIn += m;
         search.feed(xd.data(), m);
         const int em = fmEmph.load();
-        const int undo = em == 1 ? 625 : em == 2 ? 525 : fmAutoEmph;
+        const int undo = em == 1 ? 625 : em == 2 ? 525 : em == 3 ? 0 : fmAutoEmph;
         fm.setEmphasis(undo); video.setEmphasisUndone(undo != 0);
         fm.setKeepRaw(fmSndAsk.load() != 0 && mode == kRun);
         const size_t nv = fm.process(xd.data(), m);
@@ -649,7 +649,7 @@ struct AtvReceiver::Impl {
         if (nv) {
             // the colour is demodulated from the i and q of the radio side: here the analytic signal of the video
             video.process(fm.v(), fm.i(), fm.q(), nv);
-            if (video.preEmphasised() && !fmAutoEmph) { fmAutoEmph = video.info().lines == 525 ? 525 : 625; video.reset(); log("analog TV, FM video: the signal has pre-emphasis, undone"); }
+            if (em == 0 && video.preEmphasised() && !fmAutoEmph) { fmAutoEmph = video.info().lines == 525 ? 525 : 625; video.reset(); log("analog TV, FM video: the signal has pre-emphasis, undone"); }
             if (snowOn.load() && mode != kRun) snowFeed(fm.v(), nv, fm.videoRate());
         }
         if (mode == kTrial) {
@@ -1040,7 +1040,7 @@ void AtvReceiver::setDualSound(int channel) { p_->dualChoice = channel == 1 ? 1 
 void AtvReceiver::setDetector(int mode) { p_->detMode = mode; }
 uint64_t AtvReceiver::btscRuns() const { return p_->btsc.runs(); }
 void AtvReceiver::setModulation(int mode) { p_->modulation = mode >= 0 && mode <= 3 ? mode : 0; }
-void AtvReceiver::setFmEmphasis(int mode) { p_->fmEmph = mode == 1 || mode == 2 ? mode : 0; }
+void AtvReceiver::setFmEmphasis(int mode) { p_->fmEmph = mode >= 1 && mode <= 3 ? mode : 0; }
 void AtvReceiver::setFmSound(int khz) { p_->fmSndAsk = khz < 0 ? -1 : khz < 3000 ? 0 : std::min(khz, 10000); }
 void AtvReceiver::setNbtv(int lines, double frameHz, double devKhz, bool vertical) {
     NbtvFormat f = lines == 32 && frameHz == 12.5 ? nbtvStandard() : nbtvMechanical(lines, frameHz);

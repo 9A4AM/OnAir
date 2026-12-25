@@ -68,7 +68,7 @@ public:
     // audio is the video (atv_nbtv.h); the line count and rate come from setNbtv.
     void setModulation(int mode);
     // FM video: the video pre-emphasis the transmitter uses (atv_emph.h): 0 automatic (undone when the colour burst
-    // shows it; FPV links have none), 1 the 625-line curve, 2 the 525-line curve
+    // shows it; FPV links have none), 1 the 625-line curve, 2 the 525-line curve, 3 none
     void setFmEmphasis(int mode);
     // FM video: the sound subcarrier in kHz (5500, 6000, 6500 ...), -1 found by itself, 0 no sound (default)
     void setFmSound(int khz);

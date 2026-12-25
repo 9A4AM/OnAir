@@ -9,9 +9,9 @@ using namespace dect2::atvkit;
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 
-static bool bars(const AtvGenConfig& g, double secs, double out[8][3]) {
+static bool bars(const AtvGenConfig& g, double secs, double out[8][3], int emphasis = 0) {
     Options o; bool told = false;
-    if (g.fmVideo) o.onTime = [&](AtvReceiver& rx, double) { if (!told) { rx.setModulation(1); told = true; } };
+    if (g.fmVideo) o.onTime = [&](AtvReceiver& rx, double) { if (!told) { rx.setModulation(1); rx.setFmEmphasis(emphasis); told = true; } };
     const Run r = run(g, secs, o);
     if (!r.frame) return false;
     AtvFormat f; atvMakeFormat(g.sys, g.colour, f);
@@ -37,6 +37,15 @@ int main() {
         if (bars(g, c.secs, b)) { e = 0; for (int i = 0; i < 8; i++) { float w[3]; atvEbuBar(i, w); for (int k = 0; k < 3; k++) e += std::fabs(b[i][k] - w[k]) * 255 / 24; } }
         printf("%-34s colour error %5.1f of 255\n", c.name, e);
         CHECK(e < c.most, "%s: the bars are %.1f off, want less than %.0f", c.name, e, c.most);
+    }
+    {   // "None" stays none: the pre-emphasis is left in the picture although the receiver can see it
+        AtvGenConfig g; g.sys = kAtvG; g.colour = kAtvPal; g.rate = 20e6; g.cnrDb = 40; g.fmVideo = true; g.fmEmphasis = true;
+        double none[8][3], given[8][3];
+        const bool ok = bars(g, 1.5, none, 3) && bars(g, 1.5, given, 1);
+        double d = 0;
+        for (int i = 0; ok && i < 8; i++) for (int k = 0; k < 3; k++) d += std::fabs(none[i][k] - given[i][k]) * 255 / 24;
+        printf("%-34s %5.1f of 255 from the corrected picture\n", "pre-emphasis set to none", d);
+        CHECK(ok && d > 10, "pre-emphasis set to none was corrected anyway (%.1f)", d);
     }
     printf(fails ? "%d checks failed\n" : "all good\n", fails);
     return fails != 0;
