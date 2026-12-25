@@ -377,7 +377,7 @@ static void toolbarStandard(App& a, bool vertical) {
         (void)act;
         panel::gridRow(tr("Standard"));
         if (ImGui::BeginCombo("##std", lbl)) {
-            for (int i = 0; i < 3; i++) if (a.family == 0 && ImGui::Selectable(names[i], a.stdMode == i)) { a.stdMode = i; a.engine.setStandard(i); savePrefs(a); }
+            for (int i = 0; i < 3; i++) if (a.family == 0 && ImGui::Selectable(names[i], a.stdMode == i)) { a.stdMode = i; a.engine.setStandard(i); if (a.engine.running()) a.engine.retune(a.tune); savePrefs(a); }
             ImGui::EndCombo();
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Which broadcast standard to decode.\nAuto alternates between DVB-T2 and DVB-T until one locks."));

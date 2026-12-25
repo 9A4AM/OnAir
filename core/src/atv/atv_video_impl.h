@@ -266,7 +266,7 @@ struct AtvVideo::Impl {
         bCount = 0; haveVsync = false; vsyncMiss = 0; vbiPending = false;
         gainValid = false; Bline = 0; noiseVar = 0;
         fmtKnown = false;
-        colourKind = startColour(); sub443 = false;
+        preEmph = false; syncShoot = 1; colourKind = startColour(); sub443 = false; monoAuto = false; killLines = 0;
         chromaAvg.reset();
         mainLock = Lock(); cands.clear(); candLines = 0; burstEma = 0; killCount = 0; killer = false; colourLocked = false; compEma = compK = 1; shiftEma = 0;
         prevValid = false; curField = -1; fieldLines = 0;
@@ -369,6 +369,7 @@ struct AtvVideo::Impl {
         loopRunning = false; levelsValid = false; weakMode = false; weakMidPending = false;
         acq.clear(); pState = 0;
         syncQ = 0; haveVsync = false;
+        if (prm.forceColour < 0 && colourCapable) restartColour();
         doLog("analog TV: line sync lost");
     }
 
@@ -536,6 +537,20 @@ struct AtvVideo::Impl {
     std::vector<int> candKind;                  // the colour system each candidate loop stands for
 
     void decideColour();
+    bool preEmph = false, emphUndone = false;   // FM video: pre-emphasis seen in the burst or the sync pulses; the receiver undoes it
+    double syncShoot = 1;                       // how far the front of the sync pulse goes, against its settled tip (1 without pre-emphasis)
+    void measureShoot(double tL) {
+        const double porch = meanRaw(tL - 0.8 * spu, tL - 0.3 * spu), depth = meanRaw(tL + 2.5 * spu, tL + 4 * spu) - porch;
+        if (std::fabs(depth) < 1e-6) return;
+        double most = 0;
+        for (uint64_t n = (uint64_t)(tL - 0.2 * spu), e = (uint64_t)(tL + spu); n <= e; n++) most = std::max(most, (rvAt(n) - porch) / depth);
+        syncShoot += (std::min(most, 6.0) - syncShoot) * 0.02;
+    }
+    bool monoAuto = false; int killLines = 0;   // automatic found no colour: the search goes on behind the grey picture
+    void restartColour() {
+        colourKind = -1; sub443 = false; monoAuto = false; killLines = 0; cands.clear(); candLines = 0; mainLock = Lock(); colourLocked = false; killer = false; killCount = 0;
+        sLead = sPairs = sAlt = sBottle = 0; lastLeadKind = -1; lastBottleKind = -1;
+    }
     int secamHow = 0;
 
     // ------------------------------------------------------------------------------ SECAM

@@ -14,6 +14,9 @@
 #include "dect2/mac/mac_gen.h"
 #include "dect2/fpv/fpv_gen.h"
 #include "dect2/dab/dab_gen.h"
+#include "dect2/cdr/cdr_dra_enc.h"
+#include "dect2/cdr/cdr_gen.h"
+#include "dect2/cdr/cdr_units.h"
 #include "dect2/drm/drm_gen.h"
 #include "dect2/drm/drm_msg.h"
 #include "dect2/drm/drm_xhe_enc.h"
@@ -22,6 +25,7 @@
 #include "dect2/hdr/hdr_gen.h"
 #include "dect2/hdr/hdr_hdc_enc.h"
 #include <ctime>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include "dect2/ais/ais_proto.h"
@@ -1146,6 +1150,119 @@ struct DrmPayload {
     }
 };
 
+// One sound for two takers (the FM programme and the DRA+ encoder of a CDR station), which ask at different times: each gets all of it, in order
+class SoundTee {
+public:
+    explicit SoundTee(std::function<int(float*, int)> pull) : pull_(std::move(pull)) {}
+    void read(int taker, float* st, int n) {
+        std::deque<float>& q = q_[taker];
+        const size_t want = (size_t)n * 2;
+        if (q.size() < want) {
+            buf_.assign(want - q.size(), 0.f);
+            pull_(buf_.data(), (int)(buf_.size() / 2));
+            for (int t = 0; t < 2; t++) q_[t].insert(q_[t].end(), buf_.begin(), buf_.end());
+        }
+        std::copy(q.begin(), q.begin() + (std::ptrdiff_t)want, st);
+        q.erase(q.begin(), q.begin() + (std::ptrdiff_t)want);
+        std::deque<float>& other = q_[1 - taker];      // a taker that has stopped (or never starts) must not fill the memory
+        if (other.size() > kMost) other.erase(other.begin(), other.end() - (std::ptrdiff_t)kMost);
+    }
+private:
+    static constexpr size_t kMost = 2 * 48000 * 4;     // 4 s: far more than the logical frame (640 ms) the encoder is ahead
+    std::function<int(float*, int)> pull_;
+    std::deque<float> q_[2];
+    std::vector<float> buf_;
+};
+
+// CDR: the station's name, text and sound. The digital sound is DRA+: a saved stream as it is, or the sound input through the encoder add-on the
+// user installed (cdr_dra_enc.h). The FM programme of the hybrid spectrum modes needs neither. Nothing set: the same station with a default
+// name and text and the test tone, as DRM and DAB do.
+Synth cdrPayload(const TxRequest& r, const SynthConfig& s, double rate, std::string& err) {
+    CdrTxConfig c = cdrTxConfigFrom(s);
+    std::string note;
+    auto addNote = [&note](const std::string& t) { if (!t.empty()) note += (note.empty() ? "" : " ") + t; };
+    c.networkId = (uint64_t)std::max(0.0, r.o("cdr.nid", 0x100));
+    c.serviceA = (uint16_t)std::clamp((int)r.o("cdr.sid", 0x1001), 1, 0xFFFD);
+    c.serviceB = (uint16_t)(c.serviceA + 1);
+    c.serviceText = (uint16_t)(c.serviceA + 2);
+    if (const double hz = r.tune.centerHz; hz > 0) c.freq10Hz = (uint32_t)std::llround(std::min(hz / 10, 4294967295.0));
+    if (const std::string code = upper(r.txt("cdr.country")); !code.empty()) {
+        if (code.size() == 3 && std::all_of(code.begin(), code.end(), [](char ch) { return ch >= 'A' && ch <= 'Z'; })) c.country = code;
+        else addNote("The country must be three letters, for example CHN: CHN is sent.");
+    }
+    const std::string stream = r.txt("cdr.stream");
+    const bool live = r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1);
+    c.ownContent = true;
+    if (!r.name.empty()) c.network = r.name;
+    if (!r.text.empty() || !r.name.empty()) c.text = r.text;   // nothing typed: the default name and text
+    c.textService = true;
+
+    const double step = 2 * M_PI * (r.toneHz > 0 ? r.toneHz : 1000) / 48000;
+    std::function<int(float*, int)> pull = r.pullAudio;
+    if (r.audioSrc == 3) pull = [](float* st, int n) { std::fill(st, st + 2 * n, 0.f); return n; };
+    else if (!live) pull = [step, ph = 0.0](float* st, int n) mutable {
+        for (int i = 0; i < n; i++) { st[2 * i] = st[2 * i + 1] = 0.5f * (float)std::sin(ph); ph = std::fmod(ph + step, 2 * M_PI); }
+        return n;
+    };
+    auto sound = std::make_shared<SoundTee>(pull);
+    const bool fm = c.sm >= 9 && s.modeOpt[6] == 0;
+    if (fm) c.fmAudio = [sound](float* st, int n) { sound->read(0, st, n); };
+
+    if (!stream.empty()) {
+        constexpr size_t kMost = 64u << 20;
+        std::ifstream f(std::filesystem::u8path(stream), std::ios::binary);
+        std::vector<uint8_t> bytes(kMost);
+        f.read((char*)bytes.data(), (std::streamsize)bytes.size());
+        bytes.resize((size_t)std::max<std::streamsize>(0, f.gcount()));
+        auto units = std::make_shared<std::vector<std::vector<uint8_t>>>(cdr::splitDraUnits(bytes));
+        const cdr::DraFormat fmt = units->empty() ? cdr::DraFormat() : cdr::draFormat(units->front().data(), units->front().size());
+        if (!fmt.sampleRate) addNote("The DRA+ file cannot be used: there is no DRA+ sound in it.");
+        else {
+            c.audioRate = fmt.sampleRate;
+            c.audioChannels = fmt.channels;
+            c.audioUnits = [units, at = (size_t)0](std::vector<uint8_t>& u) mutable { u = (*units)[at++ % units->size()]; return true; };
+        }
+    }
+    std::string problem;
+    if (!c.audioUnits && cdr::draEncAvailable(nullptr, &problem)) {
+        // the room for sound: what the signal carries less the text, the tables around the sound units and a tenth for an uneven bit rate
+        const double bytes = CdrTransmitter(cdrTxConfigFrom(s)).plan().capacityBytes - 300.0 - (double)std::min<size_t>(c.text.size(), 500);
+        const double room = bytes * 8 / 0.64 / 1000 * 0.9;
+        int kbps = (int)r.o("cdr.kbps", 0);
+        if (kbps <= 0) { kbps = 16; for (int k : {24, 32, 40, 48, 56, 64, 80, 96, 128}) if (k <= room) kbps = k; }
+        int hz = (int)r.o("cdr.arate", 0);
+        if (hz <= 0) hz = kbps < 64 ? 24000 : kbps < 96 ? 32000 : 48000;
+        int ch = (int)r.o("cdr.ach", 0);
+        if (ch <= 0) ch = kbps < 32 ? 1 : 2;
+        auto feed = std::make_shared<cdr::DraFeed>(hz, ch, kbps * 1000);
+        if (feed->ok() && feed->frameSamples() != 1024) problem = "its frames are not 1024 samples long";
+        else if (!feed->ok()) problem = feed->problem();
+        else {
+            c.audioRate = hz;
+            c.audioChannels = ch;
+            c.audioUnits = [sound, feed, hz, ch, kbps, st = std::vector<float>(2048)](std::vector<uint8_t>& u) mutable {
+                if (!feed->ok()) feed = std::make_shared<cdr::DraFeed>(hz, ch, kbps * 1000);   // it failed: a new one, at most once in a logical frame
+                for (int i = 0; i < 64 && feed->ok(); i++) {                                  // the first unit can take a few blocks
+                    if (feed->take(u)) return true;
+                    sound->read(1, st.data(), 1024);
+                    feed->push(st.data(), 1024);
+                }
+                return feed->take(u);
+            };
+        }
+    }
+    if (!c.audioUnits) {
+        addNote(problem.empty() ? std::string("No DRA+ encoder is installed.") : "The DRA+ encoder cannot be used: " + problem + ".");
+        addNote(fm ? "The sound goes out on the analog FM signal only, the digital programme has none."
+                   : "This signal has no analog FM, so no sound is sent. Pick a spectrum mode with FM, or a saved DRA+ file.");
+    }
+    auto gen = makeCdrStation(c, s, rate);
+    if (!gen) { err = "CDR cannot be sent at this sample rate."; return nullptr; }
+    addNote(gen->note());
+    const_cast<TxRequest&>(r).fileNote = note;
+    return gen;
+}
+
 // AM stereo (C-QUAM): the microphone or a file in stereo, or the left / right test tones
 Synth amStereoPayload(const TxRequest& r, double rate) {
     CquamTxConfig c;
@@ -1417,6 +1534,8 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
     case 18:
         if (!r.text.empty() || !r.callsign.empty()) return acarsPayload(r, s, rate);
         break;
+    case 24:
+        return cdrPayload(r, s, rate, err);
     case 22:   // LoRa APRS and Meshtastic: the same engine mode, their own packets
         if (m.id && !strcmp(m.id, "loraaprs")) return loraAprsSynth(r, s, rate);
         if (!r.text.empty() && !r.analogVoice)

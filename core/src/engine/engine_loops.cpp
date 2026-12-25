@@ -217,7 +217,9 @@ void Engine::analysisLoop() {
         {
             RxTelemetry t;
             const bool dvbt = activeStd_.load() == 1;
-            if (mtvActive_.load() && mtvOther_.load() >= 0 && activeStd_.load() == mtvOther_.load()) {   // Whole span of a standard with its own telemetry branch below
+            if (tvChip_) {   // DVB-T decoded by the stick itself
+                if (pollTvChip(t)) { std::lock_guard<std::mutex> lk(rxMu_); publishRx(std::move(t)); }
+            } else if (mtvActive_.load() && mtvOther_.load() >= 0 && activeStd_.load() == mtvOther_.load()) {   // Whole span of a standard with its own telemetry branch below
                 if (auto m = mtvGet()) {
                     RxTelemetry mt;
                     if (m->poll(mt)) {

@@ -8794,7 +8794,6 @@ This encoder makes no B-frames	此编码器不生成 B 帧
 This field in every frame	每帧中的此字段
 This file is not complete yet (the carousel is still being received).	此文件尚不完整（轮播仍在接收中）。
 This frequency and mode is already in the table.	此频率和模式已在表中。
-This generator sends its built-in demo programme: there is nothing to type.	此生成器发送内置演示节目：无需输入任何内容。
 This is a Windows driver problem. On this system, close any other program that uses the radio, unplug the I/Q USB cable, plug it in again and press the refresh button.	这是 Windows 驱动问题。在此系统上，请关闭占用电台的其他程序，拔下 I/Q USB 线后重新插入，然后点击刷新按钮。
 This is a Windows driver. On this system, unplug the radio, plug it into a USB 3 port and try again.	这是 Windows 驱动。在此系统上，请拔下电台，插入 USB 3 端口后重试。
 This is a temporary Cloudflare link (it changes when you share again). OnAir SDR switches to the OnAir SDR relay by itself when it answers.	这是临时 Cloudflare 链接（再次共享时会变化）。OnAir SDR 中继应答后会自动切换过去。
@@ -16723,3 +16722,51 @@ Full screen (Esc to leave)	全屏（按 Esc 退出）
 Move the picture into the tab on the right	将画面移到右侧的标签页
 Live buffer	直播缓冲
 Subtitles	字幕
+No spectrum in this mode: the RTL-SDR decodes DVB-T itself and sends the finished TV stream.\nTo see the spectrum, switch off "DVB-T by the stick itself" in the radio settings.	此模式下没有频谱：RTL-SDR 自行解码 DVB-T 并直接送出电视码流。\n要查看频谱，请在电台设置中关闭“由电视棒自行解码 DVB-T”。
+The network name receivers show: plain Latin letters, digits and signs.	接收机显示的网络名称：仅限普通拉丁字母、数字和符号。
+A text of your own, sent all the time beside the sound. Every language works.	您自己的文字，与声音一起持续发送。支持所有语言。
+DRA+ encoder	DRA+ 编码器
+Whether the encoder for the digital sound was found, and how to add it.	是否找到了数字声音的编码器，以及如何添加它。
+Saved DRA+ file	已保存的 DRA+ 文件
+A .dra file (Save stream on the CDR screen writes one). It is sent as the digital sound over and over, and needs no encoder. Empty: the audio input.	.dra 文件（可用 CDR 界面上的“保存码流”生成）。它作为数字声音循环发送，不需要编码器。留空：使用音频输入。
+Spectrum mode	频谱模式
+The first two are digital only. The others put digital blocks on both sides of a normal FM programme, which every FM radio plays.	前两种只有数字信号。其余几种在普通调频节目的两侧加上数字块，任何调频收音机都能收听该节目。
+1: digital, 100 kHz	1：数字，100 kHz
+2: digital, 200 kHz	2：数字，200 kHz
+9: digital beside stereo FM	9：数字与立体声调频并存
+10: digital beside stereo FM, wider	10：数字与立体声调频并存，更宽
+22: digital beside mono FM	22：数字与单声道调频并存
+23: digital beside mono FM, wider	23：数字与单声道调频并存，更宽
+Transmission mode	传输模式
+How the carriers are spaced. Mode 1 is the usual one.	子载波的间隔方式。通常使用模式 1。
+The carriers of the programmes: 64QAM carries three times as much as QPSK and needs a stronger signal.	节目所用的子载波：64QAM 的容量是 QPSK 的三倍，但需要更强的信号。
+How much of the signal carries the programmes; the rest is error correction. 1/4 is the most robust, 3/4 carries the most.	信号中用于承载节目的比例，其余用于纠错。1/4 最稳健，3/4 容量最大。
+Modulation of the service data	业务数据的调制方式
+The carriers of the station's name and service list.	承载电台名称和业务列表的子载波。
+Time interleaving	时间交织
+Longer interleaving rides through longer fades; the receiver starts later.	交织越长，越能承受较长的衰落；但接收机开始播放得更晚。
+1 frame (640 ms)	1 帧（640 毫秒）
+2 frames	2 帧
+4 frames	4 帧
+The normal FM signal between the digital blocks. Off: only the digital blocks are sent.	数字块之间的普通调频信号。关闭：只发送数字块。
+Test tone	测试音
+The pitch of the test tone.	测试音的音高。
+Digital sound: bit rate	数字声音：比特率
+Automatic: as much as the signal has room for, up to 128 kbit/s.	自动：在信号容量允许的范围内尽量高，最高 128 kbit/s。
+Digital sound: sampling rate	数字声音：采样率
+Automatic: follows the bit rate.	自动：由比特率决定。
+Digital sound: channels	数字声音：声道
+Automatic: stereo from 32 kbit/s on.	自动：32 kbit/s 及以上为立体声。
+Three letters, for example CHN. Empty: CHN.	三个字母，例如 CHN。留空：CHN。
+The number of the station's network.	电台所属网络的编号。
+The number of the sound service. The text service has this number plus 2.	声音业务的编号。文字业务的编号为此编号加 2。
+The country must be three letters, for example CHN: CHN is sent.	国家必须是三个字母，例如 CHN：现在发送 CHN。
+No DRA+ encoder is installed. The sound goes out on the analog FM signal only, the digital programme has none.	未安装 DRA+ 编码器。声音仅通过模拟调频信号发送，数字节目没有声音。
+No DRA+ encoder is installed. This signal has no analog FM, so no sound is sent. Pick a spectrum mode with FM, or a saved DRA+ file.	未安装 DRA+ 编码器。此信号没有模拟调频部分，因此不发送声音。请选择带调频的频谱模式，或选择已保存的 DRA+ 文件。
+The network name can only hold plain Latin letters, digits and signs: the others are left out.	网络名称只能包含普通拉丁字母、数字和符号：其他字符已省略。
+The text is left out: there is no room for it beside the sound.	文字未发送：除声音外没有剩余容量。
+DRA+ encoder found: the digital programme carries your sound	已找到 DRA+ 编码器：数字节目会携带您的声音
+DRA+ encoder not usable	DRA+ 编码器无法使用
+No DRA+ encoder: your name, text and FM sound are sent, the digital sound is not.	没有 DRA+ 编码器：会发送您的名称、文字和调频声音，但不发送数字声音。
+How to add a DRA+ encoder	如何添加 DRA+ 编码器
+OnAir has no DRA+ encoder and does not download one. 1. Build or get one that fits OnAir (the page behind the button says how it must look). 2. Put it in the codecs folder. 3. Press Look again. A saved DRA+ file needs no encoder.	OnAir 不含 DRA+ 编码器，也不会下载。1. 自行编译或获取适用于 OnAir 的编码器（按钮所链接的页面说明了具体要求）。2. 将其放入编解码器文件夹。3. 点击“重新查找”。已保存的 DRA+ 文件不需要编码器。

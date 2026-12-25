@@ -767,7 +767,8 @@ void AtvVideo::Impl::processLine(const LineRec& r) {
         }
     }
     secamLineOk = false;
-    if ((F.lines == 625 || F.lines == 525) && wantColour && r.hadPulse && gainValid && haveVsync && (colourKind < 0 || colourKind == kAtvSecam)) secamLine(tL, havePicture);
+    if ((F.lines == 625 || F.lines == 525) && wantColour && r.hadPulse && gainValid && haveVsync && (colourKind < 0 || monoAuto || colourKind == kAtvSecam)) secamLine(tL, havePicture);
+    if (fmVideo && !emphUndone && r.hadPulse && !inVbi && colourKind < 0) measureShoot(tL);
     if (wantColour && r.hadPulse && gainValid && !inVbi && (F.lines == 625 || F.lines == 525 || F.ntsc)) burstAndColour(tL, havePicture);
     if (havePicture) {
         extractPicture(tL, row, field);

@@ -8224,7 +8224,6 @@ Radio text from a file (first line, for a now-playing script)	Radijo tekstas iš
 Send the microphone or a file with the generator's modulation, instead of the test signal	Siųsti mikrofoną arba failą su generatoriaus moduliacija, o ne bandomąjį signalą
 Your DMR ID and callsign go on the air. Voice bits are a test pattern (OnAir SDR cannot encode AMBE+2). Not tested on air against a real repeater.	Jūsų DMR ID ir kvietimo ženklas siunčiami eteryje. Balso bitai – bandomasis raštas (OnAir SDR negali koduoti AMBE+2). Eteryje su tikru retransliatoriumi neišbandyta.
 The Winlink screen fills this transmission with its session's frames. From here: one test frame.	Winlink langas šį siuntimą užpildo savo sesijos kadrais. Čia: vienas bandomasis kadras.
-This generator sends its built-in demo programme: there is nothing to type.	Šis generatorius siunčia savo įmontuotą demonstracinę programą: nėra ką įvesti.
 TETRA sends the downlink test pattern: there is nothing to type.	TETRA siunčia žemyninio ryšio bandomąjį raštą: nėra ką įvesti.
 The weather fax sends its test chart (a custom image is not wired).	Orų faksas siunčia savo bandomąją diagramą (pasirinktas vaizdas nepajungtas).
 No callsign: the demo LoRa APRS stations are sent (EU settings).	Kvietimo ženklo nėra: siunčiamos demonstracinės LoRa APRS stotys (ES nustatymai).
