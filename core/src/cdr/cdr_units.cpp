@@ -56,6 +56,17 @@ size_t constantUnit(const std::vector<uint8_t>& b) {
 
 } // namespace
 
+DraFormat draFormat(const uint8_t* p, size_t n) {
+    static const int kRates[16] = {8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000, 176400, 192000, 0, 0, 0};
+    DraFormat f;
+    const Header h = readHeader(p, n);
+    if (!h.bytes) return f;
+    const uint32_t v = (uint32_t)p[2] << 24 | (uint32_t)p[3] << 16 | (uint32_t)p[4] << 8 | p[5];
+    f.sampleRate = kRates[h.kind & 15];
+    f.channels = (v >> 31) ? (int)((v >> 5) & 0x3F) + 1 + (int)((v >> 3) & 3) : (int)((v >> 12) & 7) + 1 + (int)((v >> 11) & 1);
+    return f;
+}
+
 size_t draFrameBytes(const uint8_t* p, size_t n) {
     const size_t bytes = readHeader(p, n).bytes;
     return bytes <= n ? bytes : 0;

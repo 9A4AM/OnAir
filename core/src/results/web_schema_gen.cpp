@@ -15371,7 +15371,7 @@ static const WebModeRow kRows[] = {
     {21, "HD Radio", 1, "HD Radio: the digital part of hybrid FM and AM stations", "", 23, 22, "hdr"},
     {55, "AM broadcast", 1, "AM broadcast: medium wave 531 - 1602 kHz and the shortwave broadcast bands, in the general receiver (AM mode)", "am", 57, 56, "general"},
     {107, "AM stereo (C-QUAM)", 1, "AM stereo: C-QUAM on medium wave, stereo found by its 25 Hz pilot", "", 109, 108, "cquam"},
-    {22, "CDR", 1, "CDR: China's digital radio in the FM band", "", 24, 23, "cdr"},
+    {22, "CDR", 1, "CDR: China's digital radio in the FM band, receive and transmit", "", 24, 23, "cdr"},
     {11, "ADS-B", 2, "ADS-B aircraft position and identity reports", "", 13, 12, "adsb"},
     {43, "Mode S uplink", 4, "Mode S uplink: interrogators, rotation periods, aircraft asked for registers, TCAS coordination", "", 45, 44, "uplink"},
     {142, "Mode A/C", 2, "Mode A/C: squawks and altitudes of aircraft answering secondary radar", "", 144, 143, "modeac"},

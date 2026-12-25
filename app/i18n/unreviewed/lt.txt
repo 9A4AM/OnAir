@@ -4383,7 +4383,6 @@ Send the microphone or a file with the generator's modulation, instead of the te
 Your DMR ID and callsign go on the air. Voice bits are a test pattern (OnAir cannot encode AMBE+2). Not tested on air against a real repeater.
 The Winlink screen fills this transmission with its session's frames. From here: one test frame.
 ATSC 3.0 sends its own ROUTE / fMP4 test programme: there is no file or name to set.
-This generator sends its built-in demo programme: there is nothing to type.
 TETRA sends the downlink test pattern: there is nothing to type.
 The weather fax sends its test chart (a custom image is not wired).
 No callsign: the demo LoRa APRS stations are sent (EU settings).

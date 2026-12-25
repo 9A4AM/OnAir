@@ -18,4 +18,9 @@ size_t draFrameBytes(const uint8_t* p, size_t n);
 // off at the end is dropped, and so are bytes before the first unit. Empty: no DRA+ frames in it.
 std::vector<std::vector<uint8_t>> splitDraUnits(const std::vector<uint8_t>& bytes);
 
+// What the header of the DRA frame at the start of `p` says about the sound: sample rate in Hz (0: no frame, or a rate DRA does not have) and
+// the number of channels, the low-frequency one included
+struct DraFormat { int sampleRate = 0, channels = 0; };
+DraFormat draFormat(const uint8_t* p, size_t n);
+
 } // namespace dect2::cdr

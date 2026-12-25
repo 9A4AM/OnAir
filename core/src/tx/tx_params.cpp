@@ -721,10 +721,48 @@ void cquamRows(std::vector<D>& v) {
     amssRows(v, "cquam.stereo=1");   // both use the carrier's phase: plain AM only
 }
 
+// CDR: the station and the signal (cdr_gen.h). The rows of the signal write the generator's own options
+void cdrRows(std::vector<D>& v) {
+    add(v, {
+        TT(text("cdr.name", "Station name", "The network name receivers show: plain Latin letters, digits and signs.", TxPField::Name), "MY STATION"),
+        text("cdr.text", "Text", "A text of your own, sent all the time beside the sound. Every language works.", TxPField::Text),
+    });
+    audioSource(v);
+    add(v, {
+        custom("cdr.enc", "DRA+ encoder", "Whether the encoder for the digital sound was found, and how to add it."),
+        META(FLD(file("cdr.stream", "Saved DRA+ file", "A .dra file (Save stream on the CDR screen writes one). It is sent as the digital sound over and over, and needs no encoder. Empty: the audio input."), TxPField::KeyedText),
+             "a file of the test machine; tests/tx/test_tx_cdr.cpp sends one"),
+        S(SET(pick("cdr.sm", "Spectrum mode", "The first two are digital only. The others put digital blocks on both sides of a normal FM programme, which every FM radio plays.", 0,
+                   {"1: digital, 100 kHz", "2: digital, 200 kHz", "9: digital beside stereo FM", "10: digital beside stereo FM, wider", "22: digital beside mono FM", "23: digital beside mono FM, wider"}, 0, {1, 2, 3, 4, 5, 6}),
+              [](TxRequest& r, double x) { r.synth.modeOpt[1] = (int)x; })),
+        A(SET(pick("cdr.tm", "Transmission mode", "How the carriers are spaced. Mode 1 is the usual one.", 0, {"1", "2", "3"}, 1), [](TxRequest& r, double x) { r.synth.modeOpt[0] = (int)x; }), TxPGroup::Modulation),
+        A(SET(pick("cdr.msd", "Modulation", "The carriers of the programmes: 64QAM carries three times as much as QPSK and needs a stronger signal.", 0, {"QPSK", "16QAM", "64QAM"}),
+              [](TxRequest& r, double x) { r.synth.modeOpt[2] = (int)x; }), TxPGroup::Modulation),
+        A(SET(pick("cdr.rate", "Code rate", "How much of the signal carries the programmes; the rest is error correction. 1/4 is the most robust, 3/4 carries the most.", 3, {"1/4", "1/3", "1/2", "3/4"}, 1),
+              [](TxRequest& r, double x) { r.synth.modeOpt[3] = (int)x; }), TxPGroup::Modulation),
+        A(SET(pick("cdr.sdi", "Modulation of the service data", "The carriers of the station's name and service list.", 0, {"QPSK", "16QAM", "64QAM"}), [](TxRequest& r, double x) { r.synth.modeOpt[4] = (int)x; }), TxPGroup::Modulation),
+        A(SET(pick("cdr.alloc", "Time interleaving", "Longer interleaving rides through longer fades; the receiver starts later.", 0, {"1 frame (640 ms)", "2 frames", "4 frames"}, 1),
+              [](TxRequest& r, double x) { r.synth.modeOpt[5] = (int)x; }), TxPGroup::Modulation),
+        A(W(SET(flag("cdr.fm", "FM programme", "The normal FM signal between the digital blocks. Off: only the digital blocks are sent.", true), [](TxRequest& r, double x) { r.synth.modeOpt[6] = x > 0.5 ? 0 : 1; }), "cdr.sm>1"), TxPGroup::Modulation),
+        META(A(FLD(num("audio.tone", "Test tone", "The pitch of the test tone.", "Hz", 1000, 50, 10000, "%.0f"), TxPField::ToneHz), TxPGroup::Audio), "only heard in the spectrum modes with FM or with a DRA+ encoder (tests/tx/test_tx_cdr.cpp)"),
+        META(A(pick("cdr.kbps", "Digital sound: bit rate", "Automatic: as much as the signal has room for, up to 128 kbit/s.", 0,
+                    {"automatic", "16 kbit/s", "24 kbit/s", "32 kbit/s", "48 kbit/s", "64 kbit/s", "96 kbit/s", "128 kbit/s", "192 kbit/s", "256 kbit/s"}, 0, {0, 16, 24, 32, 48, 64, 96, 128, 192, 256}), TxPGroup::Audio),
+             "only with the user-installed DRA+ encoder (tests/tx/test_tx_cdr.cpp)"),
+        META(A(pick("cdr.arate", "Digital sound: sampling rate", "Automatic: follows the bit rate.", 0, {"automatic", "24 kHz", "32 kHz", "48 kHz"}, 0, {0, 24000, 32000, 48000}), TxPGroup::Audio),
+             "only with the user-installed DRA+ encoder (tests/tx/test_tx_cdr.cpp)"),
+        META(A(pick("cdr.ach", "Digital sound: channels", "Automatic: stereo from 32 kbit/s on.", 0, {"automatic", "mono", "stereo"}), TxPGroup::Audio),
+             "only with the user-installed DRA+ encoder (tests/tx/test_tx_cdr.cpp)"),
+        TT(A(text("cdr.country", "Country", "Three letters, for example CHN. Empty: CHN.", TxPField::KeyedText), TxPGroup::Payload), "LTU"),
+        A(hexr("cdr.nid", "Network ID", "The number of the station's network.", 0x100, 0x20, 0xFFFFFF, "%06X"), TxPGroup::Payload),
+        A(hexr("cdr.sid", "Service ID", "The number of the sound service. The text service has this number plus 2.", 0x1001, 1, 0xFFFD, "%04X"), TxPGroup::Payload),
+    });
+}
+
 void broadcastAudioRows(std::vector<D>& v, const TxModeSpec& m, const std::string& id) {
     if (id == "dab") dabRows(v);
     else if (id == "drm") drmRows(v, m);
     else if (id == "cquam") cquamRows(v);
+    else if (id == "cdr") cdrRows(v);
     else if (id == "hdr") add(v, {
         S(SET(pick("hdr.waveform", "Waveform", "MP1, MP3 and MP11 are the hybrid FM forms (MP3 adds a third programme, MP11 a fourth); MA1 is hybrid AM, MA3 all-digital AM.", 0, {"MP1 (FM)", "MP3 (FM)", "MA1 (AM)", "MA3 (AM)", "MP11 (FM)"}, 0, {0, 2, 1, 3, 4}),
               [](TxRequest& r, double x) { r.synth.modeOpt[0] = (int)x; })),
@@ -766,7 +804,6 @@ void broadcastAudioRows(std::vector<D>& v, const TxModeSpec& m, const std::strin
         });
     }
     for (auto& d : v) d.probeSec = 3.0;   // the SDC and the text come once a superframe (1.2 s)
-    // CDR sends its built-in demo programme: nothing to type
 }
 
 void ftxRows(std::vector<D>& v, const std::string& id) {
