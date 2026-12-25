@@ -93,6 +93,7 @@ struct AtvReceiver::Impl {
     // FM video: the pre-emphasis and the sound subcarrier
     int fmAutoEmph = 0;                 // 625 or 525: automatic found pre-emphasis and undoes it
     std::atomic<int> fmEmph{0}, fmSndAsk{0};
+    bool fmSndSure = false;             // the search has heard the one being played as an FM carrier
     int fmSndKhz = 0;                   // the subcarrier being played, 0 none
     static constexpr int kFmSndN = 4096;
     Fft fmSndFft{kFmSndN};
@@ -579,7 +580,7 @@ struct AtvReceiver::Impl {
     // of eight spectra. The one that stands out most is played; when its envelope does not stand still it is no FM carrier and the next one has its turn.
     void fmSndSearch(const std::vector<cf32>& raw) {
         if (fmSndKhz) {
-            if (sound.present()) { fmSndHeard = nIn; return; }
+            if (sound.present()) { fmSndHeard = nIn; fmSndSure = true; return; }
             if (nIn - fmSndHeard < (uint64_t)(0.5 * fs)) return;
             fmSndNo.push_back({fmSndKhz, nIn + (uint64_t)(5 * fs)});
             fmSndSet(0); fmSndRestart(); fmSndNext = 0;
@@ -617,7 +618,7 @@ struct AtvReceiver::Impl {
             best = r; at = sw > 0 ? sk / sw * bin : k * bin;
         }
         fmSndRestart();
-        if (at > 0) { fmSndHeard = nIn; fmSndSet((int)std::lround(at / 1e3)); }
+        if (at > 0) { fmSndHeard = nIn; fmSndSure = false; fmSndSet((int)std::lround(at / 1e3)); }
         else fmSndNext = nIn + (uint64_t)(0.25 * fs);
     }
     void fmSound() {
@@ -627,6 +628,7 @@ struct AtvReceiver::Impl {
         audioBuf.clear(); audioR.clear();
         sound.setGate(sndGate.load()); sound.setPll(sndPll.load());
         sound.process(fm.raw().data(), fm.raw().size(), audioBuf);
+        if (ask < 0 && !fmSndSure) return;                 // still finding out whether this is a sound carrier: nothing is played
         soundSys = "FM";
         emitAudio();
     }
