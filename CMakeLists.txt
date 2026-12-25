@@ -3482,6 +3482,10 @@ if(DECT2_BUILD_TESTS)
   add_executable(bench_atsc tests/atsc/bench_atsc.cpp)
   target_link_libraries(bench_atsc PRIVATE dect2core)
 
+  add_executable(test_atsc_echo tests/atsc/test_atsc_echo.cpp)   # 8-VSB through echoes as strong as the signal
+  target_link_libraries(test_atsc_echo PRIVATE dect2core)
+  add_test(NAME atsc_echo COMMAND test_atsc_echo)
+
   add_executable(test_audio tests/audio/test_audio.cpp)
   target_link_libraries(test_audio PRIVATE dect2core)
   add_test(NAME audio COMMAND test_audio)
