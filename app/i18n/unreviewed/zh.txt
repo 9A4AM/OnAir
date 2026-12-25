@@ -4329,3 +4329,4 @@ Switch to HackRF mode
 The PortaPack's screen says HackRF mode. To get its own menu back, press its reset button.
 OnAir SDR may not use the PortaPack's USB port (%s). Close other programs that use it, or tap HackRF on its own screen.
 The PortaPack did not switch. Tap HackRF on its own screen, then press the refresh button next to the radio list.
+No spectrum in this mode: the RTL-SDR decodes DVB-T itself and sends the finished TV stream.\nTo see the spectrum, switch off "DVB-T by the stick itself" in the radio settings.

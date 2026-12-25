@@ -130,6 +130,14 @@ std::unique_ptr<TxSink> makeNativeTxSink(const DeviceInfo& d) {
     return nullptr;
 }
 
+static std::function<std::unique_ptr<IqSource>(const DeviceInfo&)> g_testTvChipFactory;
+void setTestTvChipFactory(std::function<std::unique_ptr<IqSource>(const DeviceInfo&)> f) { g_testTvChipFactory = std::move(f); }
+
+std::unique_ptr<IqSource> makeTvChipSource(const DeviceInfo& d) {
+    if (g_testTvChipFactory) return g_testTvChipFactory(d);
+    return d.kind == DeviceInfo::Native && d.board == "rtlsdr" ? native::makeRtlTv(d) : nullptr;
+}
+
 std::unique_ptr<IqSource> makeNativeSource(const DeviceInfo& d) {
     if (d.board == "rtlsdr") return native::makeRtl(d);
     if (d.board == "airspy") return native::makeAirspy(d);

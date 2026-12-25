@@ -16723,3 +16723,4 @@ Full screen (Esc to leave)	全屏（按 Esc 退出）
 Move the picture into the tab on the right	将画面移到右侧的标签页
 Live buffer	直播缓冲
 Subtitles	字幕
+No spectrum in this mode: the RTL-SDR decodes DVB-T itself and sends the finished TV stream.\nTo see the spectrum, switch off "DVB-T by the stick itself" in the radio settings.	此模式下没有频谱：RTL-SDR 自行解码 DVB-T 并直接送出电视码流。\n要查看频谱，请在电台设置中关闭“由电视棒自行解码 DVB-T”。

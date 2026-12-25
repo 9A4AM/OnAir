@@ -2533,6 +2533,17 @@ void spectrumWaterfall(App& a, float& frac, bool drag) {
         dragRetune(a);   // a drag on the waterfall that runs past the band retunes too (its overflow is gone once the next plot begins)
     };
     if (wfFirst) { wfPart(); specPart(); } else { specPart(); wfPart(); }
+    if (a.engine.running() && a.engine.tvChipActive()) {   // the stick decodes the channel itself and sends no samples: say why the plots are empty
+        const char* t = tr("No spectrum in this mode: the RTL-SDR decodes DVB-T itself and sends the finished TV stream.\nTo see the spectrum, switch off \"DVB-T by the stick itself\" in the radio settings.");
+        const float wrap = std::max(80.f, std::min(w - 24 * gUi, 520 * gUi));
+        const ImVec2 ts = ImGui::CalcTextSize(t, nullptr, false, wrap);
+        const ImVec2 at(p.x + (w - ts.x) * 0.5f, p.y + stripH + std::max(8 * gUi, (hs - stripH - ts.y) * 0.5f));
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->PushClipRect(p, ImVec2(p.x + w, p.y + h), true);
+        dl->AddRectFilled(ImVec2(at.x - 10 * gUi, at.y - 8 * gUi), ImVec2(at.x + ts.x + 10 * gUi, at.y + ts.y + 8 * gUi), ImGui::GetColorU32(ImGuiCol_PopupBg));
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), at, ImGui::GetColorU32(ImGuiCol_Text), t, nullptr, wrap);
+        dl->PopClipRect();
+    }
     if (isGeneralFamily(a.family)) generalVfoMenu(a);   // a right click on the VFO band: the demodulators and the filter presets
     {   // the part of the band in view: the auto ranges follow its noise floor (a zoom onto a crowded part keeps its own floor dark)
         const double fsM = sampleRateMhz(a), lo = radioCenterMhz(a) - fsM / 2;
