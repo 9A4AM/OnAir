@@ -966,7 +966,10 @@ struct DvbtReceiver::Impl {
     bool cancelIsi(std::vector<cf32>& Yv, int symIdx, int64_t t, double& s2) {
         const double phi = curPend->phi, slope = curPend->slope, sd = slope * N / (2 * M_PI);
         double pin = 0, isi = 0, preI = 0; for (auto& q : paths) { const double d = q.first - sd; pin += q.second; if (d > G) isi += q.second * 2 * (d - G) / N; else if (d < 0) { isi -= q.second * 2 * d / N; preI -= q.second * 2 * d / N; } }
-        if (isi < 3e-4 * pin || isi * 6 < 0.03 * s2) { xPrevT = -5; return false; }
+        // Worth its time (it doubles the receiver's) only where the late or early paths are a real part of the noise: below a tenth, 0.5 dB at most
+        // are left on the table. One pass is enough until they are half of it.
+        if (isi < 3e-4 * pin || isi < 0.1 * s2) { xPrevT = -5; return false; }
+        const int its = isi < 0.5 * s2 ? 1 : icIts;
         if (icN != N) { icFft = std::make_unique<Fft>(N); icN = N; }
         std::vector<cf32> rot(K); { cd u = std::polar(1.0, phi - slope * kc); const cd st = std::polar(1.0, slope); for (int k = 0; k < K; k++) { rot[k] = cf32((float)u.real(), (float)u.imag()); u *= st; } }
         std::vector<cf32> tmp(K); for (int k = 0; k < K; k++) tmp[k] = H[k] * rot[k];
@@ -981,7 +984,7 @@ struct DvbtReceiver::Impl {
         bool haveN = false;
         if (preI > 0.02 * isi && !pend.empty() && !pend.front().erase) { softSymbol(pend.front().Yc, pend.front().symIdx, s2, X); toTime(X, xn); haveN = true; }
         const double base = std::max(0.02 * s2, s2 - isi * 16.0 / 16.0); double sNow = s2;
-        for (int it = 0; it < icIts; it++) {
+        for (int it = 0; it < its; it++) {
             softSymbol(Yv, symIdx, sNow, X); toTime(X, xc);
             icC.assign(N, cf32(0, 0));
             for (auto& q : tp) { const int d = q.second; const cf32 h = d >= 0 ? icH[d] : icH[d + N];
