@@ -21,6 +21,7 @@
 #include "dect2/tv/ts_udp_in.h"
 #include "dect2/tv/demo_ts.h"
 #include "dect2/drm/drm_xhe_enc.h"
+#include "dect2/cdr/cdr_dra_enc.h"
 #include "dect2/hdr/hdr_hdc_enc.h"
 #include "dect2/engine/updater.h"
 #include "dect2/hfdig/hfdig_freedv.h"
@@ -662,11 +663,36 @@ static void hdcEncoderRow() {
     if (ImGui::Button(tr("Look again"))) dect2::hdr::hdcEncoderRescan();
 }
 
+// CDR: is the user's DRA+ encoder there (it is never shipped: docs/CODECS.md)
+static void draEncoderRow() {
+    std::string path, problem;
+    if (dect2::cdr::draEncAvailable(&path, &problem)) { ImGui::TextColored(pal::okGreen(), "%s (%s)", tr("DRA+ encoder found: the digital programme carries your sound"), path.c_str()); return; }
+    if (!problem.empty()) ImGui::TextColored(pal::warnAmber(), "%s: %s (%s)", tr("DRA+ encoder not usable"), problem.c_str(), path.c_str());
+    else {
+        ImGui::TextColored(pal::warnAmber(), "%s", tr("No DRA+ encoder: your name, text and FM sound are sent, the digital sound is not."));
+        helpHint(N_("How to add a DRA+ encoder"), N_("OnAir has no DRA+ encoder and does not download one. 1. Build or get one that fits OnAir (the page behind the button says how it must look). 2. Put it in the codecs folder. 3. Press Look again. A saved DRA+ file needs no encoder."));
+    }
+    if (ImGui::Button(tr("How to add it"))) dect2::openUrl("https://github.com/adswill/OnAir-SDR/blob/main/docs/CODECS.md");
+    ImGui::SameLine();
+    const auto folders = dect2::codecFolderList();
+    if (!folders.empty()) {
+        if (ImGui::Button(tr("Open codecs folder"))) {
+            std::error_code ec;
+            std::filesystem::create_directories(std::filesystem::u8path(folders.back()), ec);
+            dect2::openUrl(folders.back());
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", folders.back().c_str());
+        ImGui::SameLine();
+    }
+    if (ImGui::Button(tr("Look again"))) dect2::cdr::draEncRescan();
+}
+
 void customRow(TxUi& s, const TxModeSpec& mode, const PDef& d, bool running) {
     const std::string k = d.key, id = mode.id ? mode.id : "";
     if (k == "audio.source") audioSourceRow(s, running);
     else if (k == "drm.xhe") drmXheRow();
     else if (k == "hdr.enc") hdcEncoderRow();
+    else if (k == "cdr.enc") draEncoderRow();
     else if (k == "analog.voice") {
         const char* lab = std::string(s.subId) == "am" ? tr("Send the microphone or a file as AM, instead of the test signal")
                         : id == "general" ? tr("Send the microphone or a file with the generator's modulation, instead of the test signal")
@@ -719,7 +745,6 @@ void payloadPanel(TxUi& s, const TxModeSpec& mode, bool running) {
     if (id == "hell") hellFontRow();
     if (id == "cp16") cp16FontRow();
     if (id == "atsc3") ImGui::TextDisabled("%s", tr("ATSC 3.0 encodes your picture or video file with its sound into the programme (up to 64 s of it go round)."));
-    if (id == "cdr") ImGui::TextDisabled("%s", tr("This generator sends its built-in demo programme: there is nothing to type."));
     if (id == "tetra") ImGui::TextDisabled("%s", tr("TETRA sends the downlink test pattern: there is nothing to type."));
     if (id == "marine" && std::string(s.subId) == "wefax") ImGui::TextDisabled("%s", tr("The weather fax sends its test chart (a custom image is not wired)."));
     if (k == TxPayloadKind::Ais || k == TxPayloadKind::AdsB) {
