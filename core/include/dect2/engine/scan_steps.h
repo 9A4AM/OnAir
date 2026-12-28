@@ -26,6 +26,7 @@ public:
         for (size_t b = 0; b < n; b++) {
             const double f = ((double)b / n - 0.5) * fsMhz, a = std::fabs(f);
             const int side = f > 0;
+            if (a < kDcMhz) continue;
             if (a < half_ * 0.9) { in_ += std::pow(10.0, dbfs[b] / 10.0); nIn_++; }
             else if (a > half_ * 1.12 && a < fsMhz * 0.5 * 0.94) beside_[side].push_back(dbfs[b]);
             else if (a > half_ * 0.99 && a < half_ * 1.01) gap_[side].push_back(dbfs[b]);
@@ -43,6 +44,8 @@ public:
         return nIn_ && std::isfinite(fl) ? levelDbfs() - fl : 0.0;
     }
 private:
+    // The radio's DC spike and the noise around it: one bin of it filled an empty channel. Every television signal is flat here, so nothing of it is lost
+    static constexpr double kDcMhz = 0.05;
     static double median(std::vector<float> v) {
         if (v.size() < 8) return std::numeric_limits<double>::infinity();
         std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
@@ -79,6 +82,10 @@ bool scanSetWidth(E& e, double mhz, Cancelled cancelled) {
 }
 
 // ---- the looks of the first sweeps
+
+// How long after a retune the samples may still be of the channel before. usbSec: the radio's synthesizer and its USB blocks. A network radio (rtl_tcp,
+// SpyServer, SoapyRemote) adds the delay of its link and of its server's buffers to that, and an unknown one may buffer as much.
+inline double scanSettleSec(double usbSec, bool slowLink) { return slowLink ? usbSec + 0.3 : usbSec; }
 
 // Which samples were taken after a moment? The engine reads its ring in bursts, so the samples of one call were taken at different times.
 // Sample i of the stream came at offset + i / rate; the offset is the smallest one seen lately (a burst that waited in the ring reads late,
