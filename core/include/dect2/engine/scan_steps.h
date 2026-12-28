@@ -160,8 +160,8 @@ enum class ScanLeave { Stay, Complete, NamesLater, GiveUp };
 constexpr double kScanNetworkSec = 3.0;
 
 // The list is complete when every section of its tables came: a service without a name, or a stream without a network table, used to cost
-// three seconds more. Only named services without the
-// name of their network are waited for, up to kScanNetworkSec. patient: the second visit waits for names up to the limit; the first one leaves a clean stream without a name table.
+// three seconds more. Only named services without the name of their network are waited for, up to kScanNetworkSec. patient: the second visit waits
+// for names up to the limit; the first one leaves a clean stream without a name table.
 inline ScanLeave scanTablesDone(const ScanTableState& s, double limit, bool patient) {
     const bool awaitNetwork = s.wantNetwork && !s.network && s.named > 0 && s.sinceNames <= kScanNetworkSec && s.sinceStart <= limit;
     if (s.services > 0 && s.tables.complete()) return awaitNetwork ? ScanLeave::Stay : ScanLeave::Complete;
