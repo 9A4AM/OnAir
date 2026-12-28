@@ -16770,3 +16770,18 @@ DRA+ encoder not usable	DRA+ 编码器无法使用
 No DRA+ encoder: your name, text and FM sound are sent, the digital sound is not.	没有 DRA+ 编码器：会发送您的名称、文字和调频声音，但不发送数字声音。
 How to add a DRA+ encoder	如何添加 DRA+ 编码器
 OnAir has no DRA+ encoder and does not download one. 1. Build or get one that fits OnAir (the page behind the button says how it must look). 2. Put it in the codecs folder. 3. Press Look again. A saved DRA+ file needs no encoder.	OnAir 不含 DRA+ 编码器，也不会下载。1. 自行编译或获取适用于 OnAir 的编码器（按钮所链接的页面说明了具体要求）。2. 将其放入编解码器文件夹。3. 点击“重新查找”。已保存的 DRA+ 文件不需要编码器。
+Opening the radio	正在打开电台
+Looking at the band	正在查看频段
+Looking again at the quiet channels	正在再次查看安静的频道
+Optimising the gain	正在优化增益
+Reading the programme guides	正在读取节目指南
+Reading channel names, %d of %d	正在读取频道名称，已完成 %d / %d
+Reading channels, %d of %d	正在读取频道，已完成 %d / %d
+Checking weak signals	正在检查弱信号
+reading the guide	正在读取指南
+reading names	正在读取名称
+reading the signal	正在读取信号
+names follow	名称稍后显示
+weak, trying again	信号弱，稍后重试
+done	完成
+finished	已完成
