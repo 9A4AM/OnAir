@@ -31,6 +31,7 @@
 #include "input_map.h"
 #include "../ext/extension.h"
 #include "../memory/mode_bookmark.h"
+#include "../tv/hbbtv_ui.h"
 
 bool gIdentifyDev = false;   // --identify
 void sondePredict40FeedFollow();   // app/sonde/sonde_predict_ui.cpp
@@ -116,7 +117,7 @@ static void videoOnlyWindow(App& a, ImVec2 disp) {
     ImGui::SetNextWindowSize(disp);
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0, 0, 0, 1));
     ImGui::Begin("##vonly", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
-    if (a.video.has()) a.video.draw(disp); else if (analogFullPicture(a, disp)) {} else { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("no picture - press Esc")); ImGui::PopTextWrapPos(); }
+    if (a.video.has()) { a.video.draw(disp); hbbtv::pictureShown(a, disp); } else if (analogFullPicture(a, disp)) {} else { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("no picture - press Esc")); ImGui::PopTextWrapPos(); }
     if (ImGui::IsWindowHovered() && ImGui::IsMouseDoubleClicked(0)) { a.videoOnly = false; if (glfwGetWindowMonitor(gWindow)) toggleFullscreen(); }
     ImGui::End();
     ImGui::PopStyleColor();
@@ -260,6 +261,7 @@ void drawUI(App& a, ImVec2 disp, bool draw) {
     }
     tickReceiver(a);
     if (!draw) return;   // a receiver whose tab is not shown: ticked above, not drawn
+    hbbtv::receiverFrame(a);   // the channel's app closes when the channel changes
     dockFrameBegin(a);   // View > Docking: the placement hook (ui2_dock.cpp)
     videoOnlyKeys(a);
     if (a.videoOnly) { videoOnlyWindow(a, disp); return; }

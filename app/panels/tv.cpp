@@ -18,6 +18,7 @@
 #include "dect2/common/png.h"
 #include "dect2/common/u8file.h"
 #include "../ui/input_map.h"
+#include "../tv/hbbtv_ui.h"
 
 void castButton(App& a);   // scan/cast_panel.cpp (outside the anonymous namespace: defined there)
 
@@ -459,7 +460,7 @@ void playerTab(App& a) {
     if (pl.selected() < 0) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled(tr("Pick a service in the list on the right to start playback.")); ImGui::PopTextWrapPos(); }
     else if (!ps.videoNote.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", ps.videoNote.c_str()); ImGui::PopTextWrapPos(); }
     else if (!a.video.has()) ImGui::TextDisabled("%s", ps.hasAudio && !ps.hasVideo ? "audio only" : ps.status.c_str());
-    else a.video.draw(ImGui::GetContentRegionAvail());
+    else { const ImVec2 box = ImGui::GetContentRegionAvail(); a.video.draw(box); hbbtv::pictureShown(a, box); }
     const bool vboxKeys = (ImGui::IsWindowFocused() || ImGui::IsWindowHovered()) && !ImGui::GetIO().WantTextInput;   // Space and R act on the video panel
     ImGui::EndChild();
     if (vboxKeys) tvPictureKeys(a);
@@ -473,6 +474,7 @@ void playerTab(App& a) {
     if (ImGui::Button(tr("Full screen##tvfull"))) { a.videoOnly = true; if (!glfwGetWindowMonitor(gWindow)) toggleFullscreen(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Video fills the screen (press F or Esc to leave)"));
     flowBreak();
+    if (hbbtv::offered(a)) { tvRow(tr("Interactive")); hbbtv::controls(a); }   // the channel's own app (HbbTV)
     // the settings as rows: a name on the left, its controls beside it, all of them starting at the same place
     tvRow(tr("Record"));
     tvRecordRow(a);

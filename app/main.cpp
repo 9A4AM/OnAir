@@ -48,6 +48,7 @@
 #include "ui/input_map.h"
 #include "ui/a11y_tree.h"
 #include "ui/ui_drive.h"
+#include "tv/hbbtv_ui.h"
 #include "web/ui_web.h"
 #include "web/store_web.h"
 #include "ext/extension.h"
@@ -447,6 +448,7 @@ static void frame(void* p) {
         }
         applyDisplayScale(window, app, baseStyle);
         ImGui::NewFrame();
+        hbbtv::keysFrame();   // first: the keys of an open TV app reach nothing else
         anim::setStill(o.shotPath != nullptr || uidrive::active());   // the pictures of --shot and the click-through never move (ui/kit/anim.h)
         anim::frameBegin();
         textSizeKeys(app);
@@ -469,6 +471,7 @@ static void frame(void* p) {
         ownWindowFrame(app);   // the Memory window on another screen: its own context, switched in and out
         keepWindowsReachable();
         incognitoBadge();
+        hbbtv::frameEnd();   // the channel's app over the picture, once every window of the frame is known
         ImGui::Render();
         a11y::treeFrame(window);   // #667: the screen reader tree of this frame (ui/a11y_tree.h)
         uidrive::frameEnd(app, window);

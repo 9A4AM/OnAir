@@ -4,6 +4,7 @@
 // HbbTV applications (app/tv/hbbtv_logic): which one a service offers, which addresses may be loaded (never this computer or its network), the
 // same for what a page loads (the content rules, tried with std::regex), and when an open page closes. No page is opened.
 #include "tv/hbbtv_logic.h"
+#include "tv/hbbtv_screen.h"
 #include <regex>
 #include <vector>
 using namespace dect2;
@@ -114,5 +115,18 @@ int main() {
     CHECK(!s.open(here, local, "") && !s.open(c, a, "") && v.url.empty(), "a local address, or a stopped receiver, never reaches the viewer");
     v.works = false;
     CHECK(!start() && !s.isOpen(), "no page came up");
+
+    // the page over the picture: where it goes, when it has to hide
+    {
+        using hbbtv::Rect;
+        const Rect wide = hbbtv::screenIn({10, 20, 1000, 450}), tall = hbbtv::screenIn({10, 20, 320, 400}), none = hbbtv::screenIn({0, 0, 100, -5});
+        CHECK(wide.w == 800 && wide.h == 450 && wide.x == 110 && wide.y == 20, "a wide box: 16:9 in its middle (%.0f %.0f %.0f %.0f)", wide.x, wide.y, wide.w, wide.h);
+        CHECK(tall.w == 320 && tall.h == 180 && tall.x == 10 && tall.y == 130, "a tall box: 16:9 in its middle (%.0f %.0f %.0f %.0f)", tall.x, tall.y, tall.w, tall.h);
+        CHECK(!hbbtv::inView(none, {0, 0, 1000, 1000}), "no room, no page");
+        CHECK(hbbtv::shared(wide, {900, 460, 200, 200}) > 0 && hbbtv::shared(wide, {300, 100, 5, 5}) > 0, "a window over a corner or inside covers the page");
+        CHECK(hbbtv::shared(wide, {910, 20, 100, 450}) == 0 && hbbtv::shared(wide, {110, 470, 800, 50}) == 0, "a window beside or below it does not");
+        CHECK(hbbtv::inView(wide, {110, 20, 800, 450}) && hbbtv::inView({8, 8, 1280, 720}, {4, 4, 1276, 716}), "on view, also with the padding of the full-screen window");
+        CHECK(!hbbtv::inView(wide, {110, 20, 800, 300}) && !hbbtv::inView(wide, {2000, 20, 800, 450}), "scrolled out of its panel, partly or whole: hidden");
+    }
     return testSummary("hbbtv");
 }

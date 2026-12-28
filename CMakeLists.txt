@@ -1059,7 +1059,7 @@ if(DECT2_BUILD_APP)
   else()
     list(APPEND APP_SOURCES app/platform/platform_posix.cpp app/platform/clipimg.cpp app/tv/hbbtv_view_stub.cpp)
   endif()
-  list(APPEND APP_SOURCES app/tv/hbbtv_logic.cpp)   # HbbTV: the choice of the application, the address check, when a page closes
+  list(APPEND APP_SOURCES app/tv/hbbtv_logic.cpp app/tv/hbbtv_ui.cpp)   # HbbTV: the choice of the application, the address check, when a page closes; the button, the remote control and the page over the picture
   list(APPEND APP_SOURCES app/platform/platform_web.cpp)   # the browser build's platform services (Emscripten only; empty elsewhere)
   list(APPEND APP_SOURCES app/web/store_web.cpp)   # the browser store (Emscripten: IDBFS under /onair); empty code on desktop
   # the voice key window and the OS keychain behind it (app/keys, app/platform/keychain_*): one keychain file per system, compiled only there
