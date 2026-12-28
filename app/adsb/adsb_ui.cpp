@@ -111,7 +111,7 @@ void positionFields(App& a) {
         plat::prefs().setD("rxAltM", S.refAltM); savePrefs(a);
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Height of the antenna above sea level, metres (the pass planner's look angles and Doppler)"));
-    ImGui::SameLine(0, 4 * gUi);
+    sameLineIf(ImGui::CalcTextSize(S.locBusy ? "Locating..." : "Locate (Wi-Fi)").x + 2 * ImGui::GetStyle().FramePadding.x, 4 * gUi);
     if (ImGui::Button(S.locBusy ? "Locating..." : "Locate (Wi-Fi)") && !S.locBusy) { plat::locateStart(); S.locBusy = 1; S.locMsg = "asking the location service..."; }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Ask the system for this computer's position (Wi-Fi positioning). macOS asks for permission the first time."));
     if (!S.locMsg.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", S.locMsg.c_str()); ImGui::PopTextWrapPos(); }

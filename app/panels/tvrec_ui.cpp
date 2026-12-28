@@ -747,15 +747,16 @@ void tvGuideTab(App& a) {
     if (ImGui::SmallButton(tr("Now"))) { s.viewStart = 0; s.scrollNow = true; }
     ImGui::SameLine();
     if (ImGui::SmallButton("-6 h")) { s.viewStart -= 6 * 3600; s.rowsT = -10; }
-    ImGui::SameLine();
+    flowNext();
     if (ImGui::SmallButton("+6 h")) { s.viewStart += 6 * 3600; s.rowsT = -10; }
-    ImGui::SameLine();
+    flowNext();
     ImGui::SetNextItemWidth(90 * gUi);
     ImGui::SliderFloat("##gzoom", &s.pph, 80, 400, "%.0f px/h");
-    ImGui::SameLine();
+    flowNext();
     ImGui::Checkbox(tr("This multiplex only"), &s.onlyThisMux);
-    ImGui::SameLine();
+    flowNext();
     ImGui::TextDisabled("%zu %s   %s %s", s.epg.count(), tr("programmes"), tr("time zone:"), s.col.zones().empty() ? tr("this computer") : s.col.zones()[0].country.c_str());
+    flowEnd();
     if (!s.msg.empty() && glfwGetTime() - s.msgT < 12) ImGui::TextColored(pal::warnAmber(), "%s", s.msg.c_str());
     if (s.epg.count() == 0) {
         ImGui::PushTextWrapPos(0);

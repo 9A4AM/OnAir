@@ -232,12 +232,12 @@ void tuner(App& a, bool& retune) {
     const dect::Band& bd = dect::band(S.band);
     ImGui::TextDisabled("%s", tr("Carrier"));
     for (int n = 0; n < bd.count; n++) {
-        ImGui::SameLine(0, 4 * gUi);
         char l[16]; snprintf(l, sizeof l, "%d##dc%d", n, n);
+        sameLineIf(ImGui::CalcTextSize(l, nullptr, true).x + 2 * ImGui::GetStyle().FramePadding.x, 4 * gUi);
         if (ImGui::SmallButton(l)) { tuneFreq(a, dect::carrierMhz(S.band, n)); retune = true; S.scan = false; }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("DECT carrier %d, %.3f MHz"), n, dect::carrierMhz(S.band, n));
     }
-    ImGui::SameLine(0, 8 * gUi);
+    sameLineIf(ImGui::CalcTextSize(S.scan ? tr("Stop scan##dsc") : tr("Scan band##dsc"), nullptr, true).x + 2 * ImGui::GetStyle().FramePadding.x, 8 * gUi);
     if (ImGui::SmallButton(S.scan ? tr("Stop scan##dsc") : tr("Scan band##dsc"))) { S.scan = !S.scan; S.scanAt = 0; S.nextStep = 0; }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Steps through the carriers of the band, 1.5 s each, and stays on one while bursts are heard."));
     if (S.scan && a.engine.running()) {

@@ -405,19 +405,22 @@ void summary(const App& a, std::string& l1, std::string& l2) {
 void tuner(App& a, bool&) {
     loadState();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr("Chat frequency")); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled("%s", tr("Chat frequency"));
+    float gap = 5 * gUi;
     static const double kMhz[] = {433.92, 315.0, 390.0, 868.35, 915.0};
     for (double m : kMhz) {
         char b[24];
         snprintf(b, sizeof b, "%.2f##esgf", m);
         const bool cur = std::fabs(a.freqMhz - m) < 0.001;
         if (cur) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+        sameLineIf(ImGui::CalcTextSize(b, nullptr, true).x + 2 * ImGui::GetStyle().FramePadding.x, gap);
+        gap = 4 * gUi;
         if (ImGui::SmallButton(b)) tuneFreq(a, m);
         if (cur) ImGui::PopStyleColor();
-        ImGui::SameLine(0, 4 * gUi);
     }
-    ImGui::NewLine();
+    ImGui::PushTextWrapPos(0);
     ImGui::TextDisabled("%s", tr("433.92 MHz is the app's default; the Flippers must all use the same frequency"));
+    ImGui::PopTextWrapPos();
 }
 
 void tick(App& a) {

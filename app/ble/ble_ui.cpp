@@ -268,11 +268,11 @@ void tuner(App& a, bool& retune) {
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The three advertising channels. Devices send each advert on all three in turn, so any one of them hears every device;\n"
                                                   "together they span 78 MHz, more than a radio takes in, so OnAir SDR listens to one at a time (4 Msps)."));
-    ImGui::SameLine(0, 8 * gUi);
+    sameLineIf(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(tr("hop")).x, 8 * gUi);
     if (ImGui::Checkbox(tr("hop"), &S.hop)) { plat::prefs().setB("bleHop", S.hop); plat::prefs().flush(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Step through channels 37, 38 and 39 (some devices skip a channel, and interference differs between them)"));
     if (S.hop) {
-        ImGui::SameLine(0, 5 * gUi);
+        sameLineIf(70 * gUi, 5 * gUi);
         ImGui::SetNextItemWidth(std::min(70 * gUi, ImGui::GetContentRegionAvail().x));
         if (ImGui::SliderInt("##blehs", &S.hopSec, 1, 30, "%d s")) { plat::prefs().setI("bleHopSec", S.hopSec); plat::prefs().flush(); }
     }

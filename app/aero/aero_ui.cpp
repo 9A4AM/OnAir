@@ -690,6 +690,7 @@ void decoder(App& a, bool&) {
         flowNext();
         ImGui::TextDisabled("%.1f dB", a.rx.aero.snrDb);
     }
+    flowEnd();
 }
 
 void synth(App& a, bool& changed) {

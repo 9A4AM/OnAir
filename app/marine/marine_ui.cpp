@@ -540,17 +540,18 @@ void dscView(App& a) {
     incidentBoardUi(a, true);   // sea distress incidents: DSC + AIS + AIS-SART + NAVTEX in one card (marine_incident.h)
     ImGui::SetNextItemWidth(180 * gUi);
     ImGui::InputTextWithHint("##dscf", tr("search calls"), S.dscFilter, sizeof S.dscFilter);
-    ImGui::SameLine();
+    flowNext();
     if (ImGui::Button(tr("Export CSV")) && !t.dsc.empty()) {
         const std::string p = saveFileDialog("dsc_calls.csv");
         if (!p.empty()) { dect2::SaveStream f(std::filesystem::u8path(p), std::ios::binary); f << dscCsv(t.dsc); { char mb[600]; snprintf(mb, sizeof mb, f ? tr("saved %s") : tr("could not write %s"), p.c_str()); S.dscMsg = mb; } }
     }
-    ImGui::SameLine();
+    flowNext();
     importUi();
-    ImGui::SameLine();
+    flowNext();
     if (ImGui::Button(tr("Watchlists"))) a.watchlistOpen = true;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("In a Ships list, the entry DSC distress alerts on every DSC distress call; an MMSI alerts on that station."));
-    if (!S.dscMsg.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", S.dscMsg.c_str()); }
+    if (!S.dscMsg.empty()) { flowNext(); ImGui::TextDisabled("%s", S.dscMsg.c_str()); }
+    flowEnd();
     const std::string needle = lowerStr(S.dscFilter);
     // fixed widths that fit the content and a horizontal scroll bar when the pane is narrow, so no column is cut
     const ImGuiTableFlags fl = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_ScrollX | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Resizable;

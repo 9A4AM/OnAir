@@ -167,7 +167,7 @@ template <int F> void tuner(App& a, bool& retune) {
     if (F == 0) {
         ImGui::TextDisabled(tr("Satellite"));
         sameLineIf(90 * gUi, 5 * gUi);
-        ImGui::SetNextItemWidth(250 * gUi);
+        ImGui::SetNextItemWidth(std::min(250 * gUi, ImGui::GetContentRegionAvail().x));
         const char* const sats[] = {"FY-4A (90 ksym/s, QPSK 2/5)", "FY-4B (120 ksym/s, QPSK 8/9)"};
         if (ImGui::Combo("##fysat", &S.sat, sats, 2)) {
             plat::prefs().setI("fygeoSat", S.sat); plat::prefs().flush();

@@ -259,6 +259,7 @@ void tuner(App& a, bool& retune) {
         ImGui::SetNextItemWidth(std::min(80 * gUi, ImGui::GetContentRegionAvail().x));
         if (ImGui::SliderInt("##cddw", &S.dwellSec, 5, 300, "%d s")) { plat::prefs().setI("cdDwell", S.dwellSec); plat::prefs().flush(); }
     }
+    flowEnd();
 }
 
 void tab(App& a) {

@@ -550,9 +550,9 @@ void decoder(App& a, bool&, int K) {
         if (ImGui::SliderFloat(tr("Step threshold"), &s.sidRise, 0.5f, 6.f, "%.1f dB")) { save("hsSidRise", s.sidRise); r.setSidRiseDb(s.sidRise); }
         break;
     case kHsRiometer:
-        ImGui::SetNextItemWidth(110 * gUi);
+        ImGui::SetNextItemWidth(std::min(110 * gUi, std::max(60 * gUi, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(tr("Longitude (deg E)")).x - ImGui::GetStyle().ItemInnerSpacing.x)));
         if (ImGui::InputFloat(tr("Longitude (deg E)"), &s.rioLon, 0.f, 0.f, "%.2f")) { save("hsRioLon", s.rioLon); r.setRioLongitude(s.rioLon); }
-        ImGui::SetNextItemWidth(110 * gUi);
+        ImGui::SetNextItemWidth(std::min(110 * gUi, std::max(60 * gUi, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(tr("Event threshold")).x - ImGui::GetStyle().ItemInnerSpacing.x)));
         if (ImGui::SliderFloat(tr("Event threshold"), &s.rioThr, 0.1f, 3.f, "%.2f dB")) { save("hsRioThr", s.rioThr); r.setRioThresholdDb(s.rioThr); }
         break;
     case kHsPulsar: {
@@ -594,7 +594,7 @@ void synth(App& a, bool& changed, int K) {
         if (ImGui::Checkbox(tr("Solar flare at 17 minutes"), &fl)) { sc.modeOpt[0] = fl ? 1 : 0; changed = true; }
     } else if (K == kHsPulsar) {
         float v = sc.modeVal[0] > 0 ? (float)sc.modeVal[0] : 0.1f;
-        ImGui::SetNextItemWidth(110 * gUi);
+        ImGui::SetNextItemWidth(std::min(110 * gUi, std::max(60 * gUi, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(tr("Pulse S/N over the band")).x - ImGui::GetStyle().ItemInnerSpacing.x)));
         if (ImGui::SliderFloat(tr("Pulse S/N over the band"), &v, 0.02f, 1.f, "%.2f", ImGuiSliderFlags_Logarithmic)) { sc.modeVal[0] = v; changed = true; }
     }
 }

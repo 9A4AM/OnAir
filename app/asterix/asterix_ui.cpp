@@ -108,27 +108,28 @@ void controls(App& a) {
             } else S.msg = err;
         }
     } else if (ImGui::Button(tr("Stop"))) { rx.stopUdp(); S.msg = "stopped"; }
-    ImGui::SameLine(0, 8 * gUi);
+    flowNext(8 * gUi);
     if (ImGui::Button(tr("Open file..."))) {
         const std::string p = openFileDialog();
         if (!p.empty()) { std::string err; S.msg = rx.loadFile(p, err) ? "reading " + p : err; }
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("A recording: ASTERIX data blocks one after another, or a classic pcap capture (Ethernet, IPv4, UDP). pcapng: save as pcap first."));
-    ImGui::SameLine(0, 8 * gUi);
+    flowNext(8 * gUi);
     if (ImGui::Checkbox(tr("demo traffic"), &S.demo)) rx.setDemo(S.demo);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Made-up aircraft in all three categories (a radar, an ADS-B ground station and a system track server), sent through the same decoder."));
-    ImGui::SameLine(0, 8 * gUi);
+    flowNext(8 * gUi);
     if (ImGui::Button(tr("Clear"))) { rx.clear(); S.sel = 0; }
     {
         static std::string note;
-        ImGui::SameLine(0, 8 * gUi);
+        flowNext(8 * gUi);
         if (kit::exportButton("Save tracks CSV...", "The tracks as a table", "asterix-tracks", ".csv", [&] { return dect2::xport::toCsv(dect2::xport::asterixTable(t.tracks)); }, note) < 0) DIAG(481204, "The ASTERIX track table could not be written (%s).", note.c_str());
-        ImGui::SameLine(0, 4 * gUi);
+        flowNext(4 * gUi);
         if (kit::exportButton("Sources CSV...", "What each sensor or system centre sent", "asterix-sources", ".csv", [&] { return dect2::xport::toCsv(dect2::xport::asterixSourcesTable(t.sources)); }, note) < 0) DIAG(481205, "The ASTERIX source table could not be written (%s).", note.c_str());
-        ImGui::SameLine(0, 4 * gUi);
+        flowNext(4 * gUi);
         if (kit::exportButton("KML...", "Track positions and trails for Google Earth", "asterix", ".kml", [&] { const auto g = dect2::xport::asterixGeo(t.tracks); return dect2::xport::toKml(g.points, g.tracks, "ASTERIX"); }, note) < 0) DIAG(481206, "The ASTERIX positions file could not be written (%s).", note.c_str());
-        ImGui::SameLine(0, 4 * gUi);
+        flowNext(4 * gUi);
         if (kit::exportButton("GPX...", "Track positions and trails for a GPS app", "asterix", ".gpx", [&] { const auto g = dect2::xport::asterixGeo(t.tracks); return dect2::xport::toGpx(g.points, g.tracks, "ASTERIX"); }, note) < 0) DIAG(481214, "The ASTERIX GPX file could not be written (%s).", note.c_str());
+        flowEnd();
         kit::exportNote(note);
     }
 

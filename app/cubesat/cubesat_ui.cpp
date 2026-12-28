@@ -270,6 +270,7 @@ void decoder(App& a, bool&) {
     ImGui::SetNextItemWidth(70 * gUi);
     if (ImGui::InputInt("##cbcl", &S.ccsdsLen, 0, 0)) { S.ccsdsLen = std::max(33, std::min(255, S.ccsdsLen)); saveState(); tick(a); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The length of a CCSDS Reed-Solomon code block in bytes, 32 of them parity (255: the full code; shorter: a shortened code)"));
+    flowEnd();
 }
 
 void synth(App& a, bool& changed) {

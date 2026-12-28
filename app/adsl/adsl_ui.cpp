@@ -117,7 +117,8 @@ void setPosition(App& a, double lat, double lon) {
 void positionControls(App& a) {
     ImGui::TextDisabled("%s", tr("receiver position"));
     ImGui::SameLine(0, 5 * gUi);
-    ImGui::SetNextItemWidth(std::min(200 * gUi, ImGui::GetContentRegionAvail().x));
+    const float setW = ImGui::CalcTextSize(tr("Set")).x + 2 * ImGui::GetStyle().FramePadding.x;
+    ImGui::SetNextItemWidth(std::min(200 * gUi, std::max(60 * gUi, ImGui::GetContentRegionAvail().x - setW - 5 * gUi)));
     const bool enter = ImGui::InputText("##adslpos", S.posText, sizeof S.posText, ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::SameLine(0, 5 * gUi);
     if (ImGui::Button(trw("Set")) || enter) {
@@ -127,7 +128,7 @@ void positionControls(App& a) {
         else S.msg = tr("not a position: try 54.687, 25.280 or a locator such as KO24");
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Optional, for distance and bearing. ADS-L positions are complete without it (FLARM needs it, or takes the position of the first ADS-L aircraft)."));
-    if (!S.msg.empty()) { ImGui::SameLine(0, 8 * gUi); ImGui::TextDisabled("%s", S.msg.c_str()); }
+    if (!S.msg.empty()) { sameLineIf(ImGui::CalcTextSize(S.msg.c_str()).x, 8 * gUi); ImGui::TextDisabled("%s", S.msg.c_str()); }
 }
 
 void tableView(App&, const std::vector<Row>& v) {
@@ -299,13 +300,16 @@ void receiver(App& a) {
 void decoder(App& a, bool&) {
     loadState();
     if (resultsClearButton("adsl")) { a.engine.adsl().clearResults(); a.engine.flarm().clearResults(); S.sel = ~0ull; }
+    flowEnd();
     if (typo::collapsingHeader(trw("Advanced"))) positionControls(a);
 }
 
 void synth(App& a, bool& changed) {
     loadState();
     SynthConfig& sc = a.tune.synth;
+    ImGui::PushTextWrapPos(0);
     ImGui::TextDisabled("%s", tr("simulated aircraft around the receiver position, four made-up devices on every channel"));
+    ImGui::PopTextWrapPos();
     if (S.haveRef && (sc.modeVal[0] != S.lat || sc.modeVal[1] != S.lon)) { sc.modeVal[0] = S.lat; sc.modeVal[1] = S.lon; changed = true; }
 }
 

@@ -446,7 +446,7 @@ void tab(App& a) {
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Picture size: square pixels at 720 or 1080 lines, in the shape the picture has (4:3 or 16:9)."));
         if (S.vLevel > 0 && S.vMs > 0) { ImGui::SameLine(); ImGui::TextDisabled("%.0f ms", (double)S.vMs); }
-        ImGui::SameLine();
+        sameLineIf(ImGui::CalcTextSize(S.vAdvanced ? "Advanced <" : "Advanced >").x + 2 * ImGui::GetStyle().FramePadding.x);
         if (ImGui::SmallButton(S.vAdvanced ? "Advanced <" : "Advanced >")) S.vAdvanced = !S.vAdvanced;
         if (S.vAdvanced && S.vLevel > 0) {
             auto sl = [](const char* label, const char* key, float& v, const char* tip) {

@@ -226,7 +226,7 @@ void tuner(App& a, bool& retune) {
     ImGui::TextDisabled("%s", tr("Link"));
     sameLineIf(90 * gUi, 5 * gUi);
     const char* links[2] = {tr("GOES-R HRIT, 927 ksym/s"), tr("GOES-N/O/P LRIT, 293.883 ksym/s")};
-    ImGui::SetNextItemWidth(230 * gUi);
+    ImGui::SetNextItemWidth(std::min(230 * gUi, ImGui::GetContentRegionAvail().x));
     if (ImGui::Combo("##goeslink", &S.link, links, 2)) {
         plat::prefs().setI("goesLink", S.link); plat::prefs().flush();
         a.engine.goes().setSymbolRate(linkSymbolRate(S.link)); S.appliedLink = S.link;

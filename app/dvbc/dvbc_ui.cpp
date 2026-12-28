@@ -290,6 +290,7 @@ void tuner(App& a, bool& retune) {
     if (ImGui::Checkbox(tr("Annex B (clear QAM)"), &bx)) { S.annexB = bx; saveState(a); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("ITU-T J.83 annex B: North American cable, 64-QAM or 256-QAM with its own error correction."));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("ITU-T J.83 annex C (Japan, 6 MHz channels): roll-off 0.13 instead of 0.15."));
+    flowEnd();
     ImGui::PushTextWrapPos(0);
     ImGui::TextColored(kWarn, "%s", kCableNote);
     ImGui::PopTextWrapPos();
