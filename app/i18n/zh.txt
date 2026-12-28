@@ -15538,7 +15538,7 @@ RBW %s  floor %.1f dBFS  peak %.1f dBFS  input %.1f dBFS	RBW %s  底噪 %.1f dBF
 re-anchors	重新锚定
 Read as	读取方式
 Read as the published Standard / Networked layout (TSB-69.3), or Extended Addressing; check bits verified (BCH 40,28).	按公开的 Standard / Networked 布局（TSB-69.3）或 Extended Addressing 读取；校验位已验证（BCH 40,28）。
-read service names (slower, ~9 s per mux)	读取服务名称（较慢，每个复用器约 9 s）
+read service names (slower)	读取服务名称（较慢）
 reading the file: %.0f %%	正在读取文件: %.0f %%
 reading the program list	正在读取节目列表
 Receive only, as the Open Glider Network does. Positions are what the aircraft broadcast openly. The no-track and stealth flags are respected: such aircraft are never listed, mapped, saved or sent anywhere, only counted. The newer FLARM protocol cannot be decoded and is only counted.	仅接收，与 Open Glider Network 的做法相同。位置信息是航空器公开广播的内容。会遵守 no-track 和 stealth 标志：此类航空器绝不会被列出、绘制在地图上、保存或发送到任何地方，只会被计数。较新的 FLARM 协议无法解码，只会被计数。

@@ -3199,7 +3199,7 @@ RBW %s  floor %.1f dBFS  peak %.1f dBFS  input %.1f dBFS
 re-anchors
 Read as
 Read as the published Standard / Networked layout (TSB-69.3), or Extended Addressing; check bits verified (BCH 40,28).
-read service names (slower, ~9 s per mux)
+read service names (slower)
 reading the file: %.0f %%
 reading the program list
 Receive only, as the Open Glider Network does. Positions are what the aircraft broadcast openly. The no-track and stealth flags are respected: such aircraft are never listed, mapped, saved or sent anywhere, only counted. The newer FLARM protocol cannot be decoded and is only counted.

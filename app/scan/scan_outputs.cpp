@@ -16,6 +16,7 @@ static void scanTabMode(App& a);
 void scanTab(App& a) { scanDbHost(a, scanTabMode); }
 
 static void scanTabMode(App& a) {
+    tabsWantRoom();   // the list of what is found needs the height; the services of the tuned channel below it stay as a strip
     if (const ModeUi* mu = modeUi(a.family)) { if (mu->scan) mu->scan(a); else { ImGui::PushTextWrapPos(0); ImGui::TextDisabled(tr("Scanning is not available for this mode yet. Tune with the frequency field.")); ImGui::PopTextWrapPos(); } return; }
     if (a.dabMode) { dabScanTab(a); return; }
     if (a.fmMode) { fmScanTab(a); return; }
@@ -116,7 +117,7 @@ void scanTabCommon(App& a) {
     flowNext(); ImGui::Checkbox(tr("detect bandwidth"), &a.scanCfg.autoBandwidth);
     flowEnd();
     ImGui::EndDisabled();
-    ImGui::Checkbox(tr("read service names (slower, ~9 s per mux)"), &a.scanCfg.identifyServices);
+    ImGui::Checkbox(tr("read service names (slower)"), &a.scanCfg.identifyServices);
     ImGui::Checkbox(tr("optimise the gain on every signal found (up to ~12 s each)"), &a.scanCfg.autoGain);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", "Auto gain's \"Optimise once\" on each occupied channel before it is decoded: the gain with the best MER that does not overload.\n"
                                                         "The next channel starts from it. The amp and the antenna power stay as you set them.");
