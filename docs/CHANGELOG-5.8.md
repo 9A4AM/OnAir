@@ -9,6 +9,7 @@
 - **A new top of the window**: the frequency is large, with the menus and the controls beside it, and the signal meters use the space that was empty.
 - **A large TV picture above the spectrum**: TV, camera and DAB video can fill the middle of the window with the spectrum and waterfall under it. The player's controls are in tidy rows.
 - **New level meters and tabs**, and the empty lines and strips across the window are gone.
+- **Interactive TV (HbbTV)**: when a channel has an app of its own (the red button of a TV set), the TV player has a button for it. On the Mac it opens over the picture with a remote control; on Windows and Linux it opens in the web browser. Nothing opens by itself.
 
 ## Fixed
 

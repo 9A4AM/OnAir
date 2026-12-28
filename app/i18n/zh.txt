@@ -16785,3 +16785,20 @@ names follow	名称稍后显示
 weak, trying again	信号弱，稍后重试
 done	完成
 finished	已完成
+The channel's app led to an address that is not allowed.	该频道的应用指向了不允许访问的地址。
+The channel's app is of a kind that cannot be shown.	该频道的应用类型无法显示。
+The channel's app did not load.	该频道的应用未能加载。
+The channel's app stopped.	该频道的应用已停止。
+Interactive	互动
+Open the channel's app##tvapp	打开频道应用##tvapp
+Close##tvapp	关闭##tvapp
+Red##tvapp	红##tvapp
+Green##tvapp	绿##tvapp
+Yellow##tvapp	黄##tvapp
+Blue##tvapp	蓝##tvapp
+OK##tvapp	确定##tvapp
+Back##tvapp	返回##tvapp
+This channel has an app of its own (HbbTV, the red button on a TV set):\nolder programmes, news, more about what is on now.\nThe page comes from the broadcaster over the internet, not from the antenna,\nso the broadcaster sees that you opened it. It never opens by itself.	此频道有自己的应用（HbbTV，即电视机上的红色按钮）：\n往期节目、新闻、当前节目的更多信息。\n该页面由广播机构通过互联网提供，而不是来自天线，\n因此广播机构会知道您打开了它。它绝不会自行打开。
+It is shown over the picture, with a remote control here.	它显示在画面之上，遥控器在此处。
+It opens in your web browser.	它会在您的网页浏览器中打开。
+Close the channel's app (Esc).\nKeys: R, G, Y and B are the colour keys; the arrows, Enter, Backspace (back) and 0 to 9 work too.	关闭频道应用（Esc）。\n按键：R、G、Y、B 为彩色键；方向键、Enter、Backspace（返回）和 0 至 9 也可使用。

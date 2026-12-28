@@ -11,6 +11,7 @@
 #include "../general/general_panels.h"
 #include "../canvas/canvas.h"
 #include "../state/receivers.h"
+#include "../tv/hbbtv_ui.h"
 
 using namespace ui2;
 
@@ -66,6 +67,7 @@ static void stagePicture(App& a, StageKind kind, float h) {
     layers.SetCurrentChannel(dl, 0);
     if (kind == StageKind::Video) {
         a.video.draw(box);
+        hbbtv::pictureShown(a, box);
         if (ImGui::IsWindowHovered() && !overButtons && ImGui::IsMouseDoubleClicked(0)) { a.videoOnly = true; if (!glfwGetWindowMonitor(gWindow)) toggleFullscreen(); }
         if (!a.dabMode && ImGui::IsWindowHovered() && !ImGui::GetIO().WantTextInput) tvPictureKeys(a);
     } else analogStage(a, box);   // it has its own double click
