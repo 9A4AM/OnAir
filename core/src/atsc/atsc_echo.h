@@ -230,7 +230,8 @@ private:
     // of paths that are not there, and the equaliser never opens.
     int tries_ = 0;
     void acquire() {
-        const double need = tries_++ & 1 ? 1 / 2.5 : 1.0;
+        const bool few = tries_++ & 1;
+        const double need = few ? 1 / 2.5 : 1.0;
         measureKnown();
         const std::vector<float>&b = bSum_, &R = RSum_;
         const std::vector<float>& at = atoms();
@@ -311,12 +312,20 @@ private:
             add();
         }
         fitLo_ = std::max(0, lo - 24); fitHi_ = std::min(kSpan, hi + 24);
+        fitOn_.assign(kSpan, 1);
+        if (few) {   // only the taps around the strong paths: the others hold nothing but noise, and with two equal paths that noise is what keeps the equaliser shut
+            std::vector<double> am(on.size()); double top = 0;
+            for (size_t i = 0; i < on.size(); i++) top = std::max(top, am[i] = std::hypot(sol[2 * i], sol[2 * i + 1]));
+            std::fill(fitOn_.begin(), fitOn_.end(), (uint8_t)0);
+            for (size_t i = 0; i < on.size(); i++) if (am[i] >= 0.1 * top) for (int l = std::max(fitLo_, on[i].l - kFewR); l <= std::min(fitHi_ - 1, on[i].l + kFewR); l++) fitOn_[l] = 1;
+            for (int l = 0; l < kSpan; l++) if (!fitOn_[l]) h[l] = 0;
+        }
         // and on from there, a little towards the measurement and back onto the spectrum
         spectrumFit(h);
         for (int i = 0; i < 15; i++) {
             std::vector<float> q(b);
             for (int m = fitLo_; m < fitHi_; m++) { const float w = h[m]; for (int l = fitLo_; l < fitHi_; l++) q[l] -= w * R[std::abs(l - m)]; }
-            for (int l = fitLo_; l < fitHi_; l++) h[l] += 0.3f * q[l] / R[0];
+            for (int l = fitLo_; l < fitHi_; l++) if (fitOn_[l]) h[l] += 0.3f * q[l] / R[0];
             spectrumFit(h, 4);
         }
         h_ = h;
@@ -327,6 +336,8 @@ private:
     // the noise. The response is brought to it in turns: the spectrum gets the measured magnitudes and keeps its phases, the taps stay where paths are.
     std::vector<float> acf_;     // autocorrelation of the field, lags 0 .. kSpan - 1
     int fitLo_ = 0, fitHi_ = kSpan;   // where the paths are
+    std::vector<uint8_t> fitOn_;      // and the taps among them that are used
+    static constexpr int kFewR = 16;  // taps kept on both sides of a path when there are few
     void spectrumFit(std::vector<float>& h, int turns = 20) {
         std::vector<float> re(kN, 0.f), im(kN, 0.f), mag(kN);
         for (int d = 0; d < kSpan; d++) { re[d] = acf_[d]; if (d) re[(size_t)(kN - d)] = acf_[d]; }
@@ -343,7 +354,7 @@ private:
             for (int k = 0; k < kN; k++) { const float m = std::sqrt(re[k] * re[k] + im[k] * im[k]), g = mag[k] / std::max(m, 1e-6f); re[k] *= g; im[k] *= g; }
             fftSplit(re.data(), im.data(), kLg, true);
             std::fill(h.begin(), h.end(), 0.f);
-            for (int l = fitLo_; l < fitHi_; l++) h[l] = re[l] / kN;
+            for (int l = fitLo_; l < fitHi_; l++) if (fitOn_[l]) h[l] = re[l] / kN;
         }
     }
     struct Atom { int l, f; };   // a path's place: tap l + f / 16

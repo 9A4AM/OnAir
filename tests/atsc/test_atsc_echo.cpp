@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
         {"echo 5 us before, -0.5 dB", 24, {{0, 0, 0, 0}, {-5, 0.5, 30, 0.05}}},
         {"echo 15 us before, -1 dB", 25, {{0, 0, 0, 0}, {-15, 1, 30, 0}}},
         {"echo 30 us after, 0 dB", 28, {{0, 0, 0, 0}, {30, 0, 70, 0}}},
-        {"echo 20 us after, 0 dB", 24, {{0, 0, 0, 0}, {20, 0, 140, 0}}},
+        {"echo 20 us after, 0 dB", 21, {{0, 0, 0, 0}, {20, 0, 140, 0}}},
         {"twelve paths in 15 us", 28, many},
         {"echo 3 us after, -12 dB, turning at 60 Hz", 24, {{0, 0, 0, 0}, {3, 12, 0, 60}}},
         {"two transmitters 8 us apart, -1 dB, 1 Hz apart", 28, {{0, 0, 0, 0}, {8, 1, 0, 1}}},
