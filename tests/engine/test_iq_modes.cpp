@@ -820,7 +820,7 @@ static SpecRun engineSpike(const Mode& m, const Base& base, bool impaired, const
                 for (size_t k = 0; k < f.dbfs.size(); k++) acc[k] += std::pow(10.0, f.dbfs[k] / 10.0);
                 frames++;
             }
-            return frames > 0 && enginetest::signalSecs(e) > t1 + 1.0;
+            return frames >= 20 && enginetest::signalSecs(e) > t1 + 1.0;   // a busy machine shows few pictures a second: the mean of 4 is off by 3 dB
         });
         if (!frames) return false;
         out.dbfs.resize(acc.size());
