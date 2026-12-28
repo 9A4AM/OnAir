@@ -17,9 +17,11 @@ int main() {
     plat::Channel k = ch("News One", 7, "8K");
     CHECK(!harvestInto(k, ch("", 0, "8K")) && k.name == "News One" && k.nServices == 7, "a scan without names changes nothing");
     CHECK(harvestInto(k, ch("", 0, "32K", 12)) && k.name == "News One" && k.nServices == 7 && k.mode == "32K" && k.snrDb == 12, "a new mode is taken, the name and the count stay");
-    CHECK(harvestInto(k, ch("service 101", 5, "32K")) && k.name == "News One" && k.nServices == 5, "a number is no name");
+    CHECK(!harvestInto(k, ch("service 101", 1, "32K")) && k.name == "News One" && k.nServices == 7, "a number is no name, and a list cut short lowers no count");
+    CHECK(harvestInto(k, ch("service 101", 9, "32K")) && k.name == "News One" && k.nServices == 9, "but more services are taken");
     CHECK(harvestInto(k, ch("Sport", 6, "32K")) && k.name == "Sport" && k.nServices == 6, "a real name and count replace the old ones");
     CHECK(!harvestInto(k, ch("Sport", 6, "32K")), "the same again is no change");
+    CHECK(harvestInto(k, ch("Network A", 0, "32K")) && k.nServices == 6, "a network's name without services keeps the count");
     k = ch("", 0, "8K");
     CHECK(harvestInto(k, ch("service 101", 2, "8K")) && k.name == "service 101", "a number is better than nothing");
     CHECK(harvestInto(k, ch("News One", 2, "8K")) && k.name == "News One", "and the name replaces it");
