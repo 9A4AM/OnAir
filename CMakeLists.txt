@@ -4620,6 +4620,13 @@ if(DECT2_BUILD_TESTS)
       set_tests_properties(${t} PROPERTIES PROCESSORS 2)
     endif()
   endforeach()
+  # Tests that keep four cores busy for minutes. Counted as one core, three more tests ran beside each on the 4-core runners, and on Windows
+  # Server (long time slices) the ones that pass work between threads crawled: common_threads 164 s instead of 2 s, no spectrum for 5 s (run 52378595990)
+  foreach(t atv_holdlock hfdig_sens40b)
+    if(TEST ${t})
+      set_tests_properties(${t} PROPERTIES PROCESSORS 4)
+    endif()
+  endforeach()
   # GLONASS in two halves (GNSS_PART, test_gnss_glonass.cpp): all six cases in one test passed 2400 s on a busy runner
   if(TEST gnss_glonass)
     set_tests_properties(gnss_glonass PROPERTIES ENVIRONMENT GNSS_PART=0)
