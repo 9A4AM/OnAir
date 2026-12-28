@@ -402,10 +402,10 @@ void Scanner::run() {
         // the floor of the channels around it tells a strong channel between strong neighbours from an empty one
         auto judge = [&](size_t i, const ChannelLook& k) {
             Channel& c = ch[i];
-            ScanFloors near;
-            for (auto it = done.rbegin(); it != done.rend() && it - done.rbegin() < 3; ++it) near.add(it->second.floorDb);
+            ScanFloors around;
+            for (auto it = done.rbegin(); it != done.rend() && it - done.rbegin() < 3; ++it) around.add(it->second.floorDb);
             done.push_back({i, k});
-            const double occ = std::max(k.occupancyDb, k.levelDbfs - std::min(k.floorDb, near.lowest()));
+            const double occ = std::max(k.occupancyDb, k.levelDbfs - std::min(k.floorDb, around.lowest()));
             bool occupied = occ >= cfg_.occupancyDb;
             if (anyWidth) {
                 if (k.shape.valid) { occupied = true; c.widthMhz = k.shape.bwMhz; }

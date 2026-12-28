@@ -44,7 +44,7 @@ inline bool slotTxInfo(const cf32* carriers, TxInfo& out) {
     const Geometry& g = geometry();
     const std::vector<int>& pos = txInfoPilotPositions();
     if (pos.size() < 64) return false;
-    const NearestScattered& near = nearestScattered();
+    const NearestScattered& scat = nearestScattered();
     double acc[16] = {0.0};
     for (int s = 0; s < g.symbols; s++) {
         const cf32* c = carriers + (size_t)s * (size_t)g.validCarriers;
@@ -52,7 +52,7 @@ inline bool slotTxInfo(const cf32* carriers, TxInfo& out) {
         for (int b = 0; b < 16; b++) {
             for (int k = 0; k < 4; k++) {
                 const int m = pos[(size_t)(b * 4 + k)];
-                const cf32 gain = c[(size_t)near.pos[par][m]];
+                const cf32 gain = c[(size_t)scat.pos[par][m]];
                 const float mag2 = std::norm(gain);
                 if (mag2 < 1e-12f) continue;
                 const cf32 val = c[(size_t)m] * std::conj(gain);

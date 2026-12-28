@@ -299,14 +299,14 @@ private:
                 if (w.l < 0) return;
                 lo = std::min(lo, w.l - 8); hi = std::max(hi, w.l + 9);
                 on.push_back(w); col.resize(2 * on.size()); Rcol.resize(2 * on.size());
-                place(on.size() - 1, near(w, 3, score));
+                place(on.size() - 1, bestNear(w, 3, score));
                 if (!solve(-1)) { on.pop_back(); col.resize(2 * on.size()); Rcol.resize(2 * on.size()); solve(-1); return; }
             }
         };
         add();
         // paths close together were found as one between them: every path is looked for again with all others taken out
         for (int round = 0; round < 1 && on.size() > 1; round++) {
-            for (size_t i = 0; i < on.size(); i++) if (solve((int)i)) place(i, near(on[i], 14, score));
+            for (size_t i = 0; i < on.size(); i++) if (solve((int)i)) place(i, bestNear(on[i], 14, score));
             if (!solve(-1)) break;
             add();
         }
@@ -348,7 +348,7 @@ private:
     }
     struct Atom { int l, f; };   // a path's place: tap l + f / 16
     // the best place within r sixteenths of a symbol
-    template <class S> static Atom near(Atom w0, int r, const S& score) {
+    template <class S> static Atom bestNear(Atom w0, int r, const S& score) {
         double bs = -1; Atom w = w0;
         for (int j = -r; j <= r; j++) { int q = w0.l * kFrac + w0.f + j; const int l = q >> 4, f = q & 15; if (q < 0 || l >= kSpan) continue; const double s = score(l, f); if (s > bs) { bs = s; w = {l, f}; } }
         return w;
@@ -465,7 +465,7 @@ private:
             for (int i = 0; i < n; i++) ff[i] = wr[(size_t)(kPre + i)] * sc;
             // feedback taps, oldest first; those from kNear on are applied kNear symbols at a time
             constexpr int kNear = 64;
-            const int far = std::max(0, gLen_ - kNear);
+            const int nFar = std::max(0, gLen_ - kNear);
             rev.assign((size_t)std::max(gLen_, kNear), 0.f);
             const int gl = (int)rev.size();
             for (int j = 0; j < gl; j++) rev[(size_t)(gl - 1 - j)] = (j < gLen_ ? g_[j] : 0.f) * unb;
@@ -476,7 +476,7 @@ private:
                 const int p = s0 + i;
                 if (i % kNear == 0) {
                     // outputs p .. p + 63 from the symbols 65 and more back: symbols p + m - gl .. p + m - 65
-                    if (far > 0) convCorr(&a_[(size_t)(p - gl)], rev.data(), fb, 1, kNear, far); else std::fill(fb, fb + kNear, 0.f);
+                    if (nFar > 0) convCorr(&a_[(size_t)(p - gl)], rev.data(), fb, 1, kNear, nFar); else std::fill(fb, fb + kNear, 0.f);
                 }
                 const float s = fb[i % kNear] + dot64(&a_[(size_t)(p - kNear)], nearT);
                 const float y = ff[i] - s;
