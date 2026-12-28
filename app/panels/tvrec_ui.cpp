@@ -459,7 +459,11 @@ void tick(App& a) {
         s.scanGuideT = t;
         const auto res = a.scanner.guides();
         size_t sig = res.size();
-        for (const auto& r : res) if (r.guide) sig = sig * 31 + r.guide->size() * 7 + (size_t)r.bsid;
+        for (const auto& r : res) if (r.guide) {   // the programmes count too: the guide comes in parts, with the same services
+            size_t programmes = 0;
+            for (const auto& kv : *r.guide) programmes += kv.second.size();
+            sig = (sig * 31 + r.guide->size() * 7 + (size_t)r.bsid) * 31 + programmes;
+        }
         if (sig != s.scanGuideSig) {
             s.scanGuideSig = sig;
             bool named = false;

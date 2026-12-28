@@ -3,6 +3,7 @@
 
 // application state: preferences, device list, bandwidth, ingesting spectrum and receiver telemetry, channel list
 #include "mode_slot.h"
+#include "harvest_rule.h"
 #include "freq_remember.h"
 #include "rx_width.h"
 #include "dect2/atv/atv_rx.h"
@@ -995,8 +996,7 @@ void harvestScan(App& a) {
         bool found = false;
         for (auto& c : a.channels)
             if (std::fabs(c.freqMhz - sc.freqMhz) < 0.01) {
-                if (c.favourite) { sc.name = c.name; sc.favourite = true; }
-                if (c.name != sc.name || c.nServices != sc.nServices || c.mode != sc.mode) { c = sc; changed = true; }
+                if (harvestInto(c, sc)) changed = true;
                 found = true; break;
             }
         if (!found) { a.channels.push_back(sc); changed = true; }

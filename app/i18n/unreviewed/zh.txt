@@ -4377,3 +4377,18 @@ DRA+ encoder not usable
 No DRA+ encoder: your name, text and FM sound are sent, the digital sound is not.
 How to add a DRA+ encoder
 OnAir has no DRA+ encoder and does not download one. 1. Build or get one that fits OnAir (the page behind the button says how it must look). 2. Put it in the codecs folder. 3. Press Look again. A saved DRA+ file needs no encoder.
+Opening the radio
+Looking at the band
+Looking again at the quiet channels
+Optimising the gain
+Reading the programme guides
+Reading channel names, %d of %d
+Reading channels, %d of %d
+Checking weak signals
+reading the guide
+reading names
+reading the signal
+names follow
+weak, trying again
+done
+finished
