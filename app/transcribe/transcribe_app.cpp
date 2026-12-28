@@ -1118,7 +1118,7 @@ void settingsPanel(App& a) {
 
 void modelPopups() {
     if (U.askModel) { ImGui::OpenPopup("##txdlask"); }
-    if (ImGui::BeginPopupModal("##txdlask", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (ImGui::BeginPopupModal("##txdlask", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
         if (U.askModel) {
             ImGui::PushTextWrapPos(480 * gUi);
             ImGui::Text(tr("Download the speech model %s (%d MB)?"), U.askModel->id, U.askModel->mib);
@@ -1137,7 +1137,7 @@ void modelPopups() {
         ImGui::EndPopup();
     }
     if (U.askDelete) { ImGui::OpenPopup("##txdel"); U.askDelete = false; }
-    if (ImGui::BeginPopupModal("##txdel", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+    if (ImGui::BeginPopupModal("##txdel", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::TextUnformatted(tr("Delete all saved transcripts? This cannot be undone."));
         if (ImGui::Button(tr("Delete all"), fitButton(tr("Delete all"), 140 * gUi))) { gStore.clear(); U.ver = ~0ull; ImGui::CloseCurrentPopup(); }
         ImGui::SameLine();

@@ -90,14 +90,14 @@ void controls(App& a) {
     ImGui::SetNextItemWidth(80 * gUi);
     ImGui::InputInt("##astport", &S.port, 0, 0);
     S.port = std::max(1, std::min(65535, S.port));
-    ImGui::SameLine(0, 8 * gUi);
+    flowNext(8 * gUi);
     ImGui::SetNextItemWidth(120 * gUi);
     ImGui::InputTextWithHint("##astgrp", tr("multicast group"), S.group, sizeof S.group);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Optional: a multicast group address (224.0.0.0 to 239.255.255.255) to join, as radars and ground stations often send to one.\nLeave empty for a unicast port."));
-    ImGui::SameLine(0, 8 * gUi);
+    flowNext(8 * gUi);
     ImGui::Checkbox(tr("let other computers send"), &S.lan);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Off: the port listens on this computer only (loopback). On: it listens on every network interface, so other computers can send data to it.\nA multicast group needs the second."));
-    ImGui::SameLine(0, 8 * gUi);
+    flowNext(8 * gUi);
     if (!t.listening) {
         if (ImGui::Button(tr("Listen"))) {
             std::string err;

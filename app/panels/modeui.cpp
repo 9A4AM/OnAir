@@ -625,8 +625,8 @@ void wideCarriersTable(App& a, float h) {
     static std::map<int, std::string> recording;   // carrier id -> file
     const dect2::WideStatus& st = a.rx.wideStatus;
     // the header line: the floor, the load, the cap; the settings
-    ImGui::TextDisabled("%s", tr("Carriers in the span (click: listen and show; double click or Tune: tune to it)"));
-    ImGui::SameLine();
+    ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("Carriers in the span (click: listen and show; double click or Tune: tune to it)")); ImGui::PopTextWrapPos();
+    sameLineIf(ImGui::CalcTextSize(tr("Settings##wide"), nullptr, true).x + 2 * ImGui::GetStyle().FramePadding.x);
     if (ImGui::SmallButton(tr("Settings##wide"))) ImGui::OpenPopup("##widecfg");
     wideSettingsPopup(a);
     ImGui::TextDisabled(tr("noise %.1f dB, %zu carriers, CPU %.0f %% of real time, at most %d"), st.noiseDb, a.rx.wide.size(), st.load * 100, st.cap);

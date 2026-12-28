@@ -131,7 +131,7 @@ void exportAs(MemoryBank& b) {
 void importPopup(MemoryBank& b) {
     if (s.open) { ImGui::OpenPopup("##memimp"); s.open = false; }
     ImGui::SetNextWindowSize(ImVec2(640 * gUi, 440 * gUi), ImGuiCond_Appearing);
-    if (!ImGui::BeginPopupModal("##memimp", nullptr, ImGuiWindowFlags_NoSavedSettings)) return;
+    if (!ImGui::BeginPopupModal("##memimp", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoSavedSettings)) return;
     ImGui::Text("%s: %s", tr("Import"), s.prevFile.c_str());
     ImGui::TextDisabled("%s: %s    %zu %s, %zu %s", tr("Format"), dect2::listFormatName(s.prev.format), s.prev.fresh, tr("new"), s.prev.duplicates, tr("already there"));
     if (s.prev.rep.skipped) ImGui::TextDisabled("%zu %s", s.prev.rep.skipped, tr("lines had no frequency and are left out"));

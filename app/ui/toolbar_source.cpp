@@ -370,7 +370,7 @@ static void synthSourceOptionsBody(App& a, bool running) {
         bool c2 = false;
         if (mu->synth) mu->synth(a, c2);
         else {   // the mode has no options of its own: noise and carrier offset, which every test signal follows
-            ImGui::TextDisabled(tr("%s test signal"), curSub(a) ? curSub(a)->name : modeTuning(a.family + 2)->name);
+            ImGui::PushTextWrapPos(0); ImGui::TextDisabled(tr("%s test signal"), curSub(a) ? curSub(a)->name : modeTuning(a.family + 2)->name); ImGui::PopTextWrapPos();
             flowNext(14 * gUi); ImGui::TextDisabled("%s", tr("SNR")); ImGui::SameLine(); ImGui::SetNextItemWidth(90 * gUi);
             float snr = (float)sc.snrDb; if (ImGui::SliderFloat("##ssnr", &snr, 5, 45, "%.0f dB")) { sc.snrDb = snr; c2 = true; }
             flowNext(); ImGui::TextDisabled("%s", tr("CFO")); ImGui::SameLine(); ImGui::SetNextItemWidth(110 * gUi);

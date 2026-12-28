@@ -357,7 +357,7 @@ void roomsPopups(App& a) {
         gWantConsent = false;
     }
     if (gOpenConsent) { ImGui::OpenPopup("##roomsconsent"); gOpenConsent = false; }
-    if (!ImGui::BeginPopupModal("##roomsconsent", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    if (!ImGui::BeginPopupModal("##roomsconsent", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize)) return;
     static char title[64] = "";
     static bool share = false;
     ImGui::PushTextWrapPos(480 * gUi);
