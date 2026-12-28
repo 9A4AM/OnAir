@@ -421,19 +421,21 @@ void tuner(App& a, bool& retune) {
         ImGui::EndCombo();
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", plansText(*cur).c_str());
-    ImGui::SameLine(0, 8 * gUi);
     const double mid = (cur->loMhz + cur->hiMhz) / 2, needMsps = (cur->hiMhz - cur->loMhz) / 0.9;
+    sameLineIf(ImGui::CalcTextSize(tr("Centre on band")).x + 2 * ImGui::GetStyle().FramePadding.x, 8 * gUi);
     if (ImGui::SmallButton(tr("Centre on band"))) {
         if (!S.band.empty() || std::fabs(a.freqMhz - mid) > 0.01) { tuneFreq(a, mid); retune = true; }
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Tune to %.2f MHz, the middle of %s: the whole band at %.0f Msps or more,\nless of it (the channels around the centre) at a lower rate"), mid, cur->name, std::ceil(needMsps));
     if (live(a) && a.rx.wisun.loMhz > 0) {
-        ImGui::SameLine(0, 8 * gUi);
         const dect2::WisunTelemetry& t = a.rx.wisun;
-        ImGui::TextDisabled(tr("covers %.1f - %.1f MHz, %d of %zu channels"), t.loMhz, t.hiMhz, t.channelsCovered, t.chanMhz.size());
+        char b[160]; snprintf(b, sizeof b, tr("covers %.1f - %.1f MHz, %d of %zu channels"), t.loMhz, t.hiMhz, t.channelsCovered, t.chanMhz.size());
+        sameLineIf(ImGui::CalcTextSize(b).x, 8 * gUi);
+        ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", b); ImGui::PopTextWrapPos();
     } else if (live(a) && a.rx.wisun.inputRate > 0) {
-        ImGui::SameLine(0, 8 * gUi);
-        ImGui::TextColored(pal::warnAmber(), tr("no %s channel in the band taken in"), cur->id);
+        char b[160]; snprintf(b, sizeof b, tr("no %s channel in the band taken in"), cur->id);
+        sameLineIf(ImGui::CalcTextSize(b).x, 8 * gUi);
+        ImGui::PushTextWrapPos(0); ImGui::TextColored(pal::warnAmber(), "%s", b); ImGui::PopTextWrapPos();
     }
 }
 

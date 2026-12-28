@@ -997,10 +997,10 @@ void synth(App& a, bool& changed) {
     if (ImGui::Checkbox(tr("Noise only"), &quiet)) { sc.modeOpt[0] = quiet ? 1 : 0; changed = true; }
     tip(N_("No signals: the beacons must not lock"));
     float err = (float)((dect2::kQo100SynthErrHz + sc.modeVal[0]) / 1e3);
-    ImGui::SetNextItemWidth(160 * gUi);
+    ImGui::SetNextItemWidth(std::min(160 * gUi, std::max(60 * gUi, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(tr("LNB error")).x - ImGui::GetStyle().ItemInnerSpacing.x)));
     if (ImGui::SliderFloat(tr("LNB error"), &err, -300, 300, "%.1f kHz")) { sc.modeVal[0] = err * 1e3 - dect2::kQo100SynthErrHz; changed = true; }
     float dr = (float)(sc.modeVal[1] != 0 ? sc.modeVal[1] : dect2::kQo100SynthDriftHzPerMin);
-    ImGui::SetNextItemWidth(160 * gUi);
+    ImGui::SetNextItemWidth(std::min(160 * gUi, std::max(60 * gUi, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(tr("Drift")).x - ImGui::GetStyle().ItemInnerSpacing.x)));
     if (ImGui::SliderFloat(tr("Drift"), &dr, -600, 600, "%.0f Hz/min")) { sc.modeVal[1] = dr == 0 ? 0.001 : dr; changed = true; }
 }
 

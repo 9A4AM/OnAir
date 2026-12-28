@@ -226,6 +226,7 @@ void tuner(App& a, bool& retune) {
     ImGui::SetNextItemWidth(std::min(100 * gUi, ImGui::GetContentRegionAvail().x));
     if (ImGui::SliderInt("##btnear", &S.nearDb, -100, -20, "%d dBFS")) { plat::prefs().setI("bletrkNear", S.nearDb); plat::prefs().flush(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The averaged level from which a tracker counts as near. The radio's level, not a calibrated distance."));
+    flowEnd();
 }
 
 } // namespace

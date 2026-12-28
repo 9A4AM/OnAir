@@ -289,7 +289,7 @@ void tuner(App& a, bool& retune) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", st == Wwv ? "WWV and WWVH share 2.5, 5, 10 and 15 MHz (WWV also 20 MHz); the 1000 / 1200 Hz ticks tell them apart" : st == Bpm ? "BPM (China, Pucheng) shares 2.5, 5, 10 and 15 MHz with WWV: choose the station by hand, the frequency cannot tell them apart" : st == BpmC ? "BPM's coded time signal (2.5 and 5 MHz, in the 5 minute pure carrier slots of every half hour)" : st == Rwm ? "RWM (Russia, Moscow region): 4.996, 9.996 and 14.996 MHz. No time of day is sent: the seconds, the minute pulse and DUT1 are read, the minute comes from the computer clock" : "HLA (Korea) 5 MHz");
     }
     if (st < 0) { ImGui::SameLine(0, 8 * gUi); ImGui::TextColored(pal::warnAmber(), tr("no station at this frequency")); }
-    ImGui::SameLine(0, 8 * gUi);
+    sameLineIf(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(tr("Listen")).x, 8 * gUi);
     listenControls(a, S.listen, "timeListen", "time", "Hear the station: the AM audio (ticks, voice) of WWV, a tone keyed by the carrier for the LF stations (DCF77, MSF, WWVB, JJY); decoding is the same either way");
 }
 

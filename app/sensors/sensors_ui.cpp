@@ -826,6 +826,7 @@ void tuner(App& a, bool& retune) {
         if (on) ImGui::PopStyleColor();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", p.tip);
     }
+    flowEnd();
 }
 
 void summary(const App& a, std::string& l1, std::string& l2) {

@@ -330,7 +330,7 @@ void tuner(App& a, bool& retune) {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("802.15.4 channels 11 to 26, 2 MHz wide, 5 MHz apart from 2405 MHz. A radio takes in one channel at a time at 4 Msps;\n"
                                                   "channels 15, 20, 25 and 26 are the ones Zigbee networks usually avoid Wi-Fi with. Single-channel mode listens to the one chosen.\n"
                                                   "Below the line: the sub-GHz BPSK channels, 868.3 MHz (Europe) and 906 - 924 MHz in 2 MHz steps (US, Australia), at 20 and 40 kbit/s."));
-    ImGui::SameLine(0, 8 * gUi);
+    sameLineIf(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(tr("scan")).x, 8 * gUi);
     if (ImGui::Checkbox(tr("scan"), &S.scan)) { plat::prefs().setB("zbScan", S.scan); plat::prefs().flush(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Step through channels 11 to 26, listening to each for the dwell time (a radio that takes in a single 2 MHz channel misses what is sent\n"
                                                   "on the others meanwhile). Off: single channel."));

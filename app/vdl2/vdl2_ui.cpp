@@ -760,10 +760,10 @@ void tuner(App& a, bool&) {
         plat::prefs().setS("vdl2Chans", S.chans);
     };
     if (ImGui::SmallButton(tr("Europe"))) { S.chans[0] = 0; plat::prefs().setS("vdl2Chans", S.chans); }
-    ImGui::SameLine();
+    sameLineIf(ImGui::CalcTextSize(tr("Europe 2027")).x + 2 * ImGui::GetStyle().FramePadding.x);
     if (ImGui::SmallButton(tr("Europe 2027"))) fill(dect2::vdl2Europe2027Channels());
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The 12 channels 136.700 .. 136.975 MHz that Europe brings in from January 2027."));
-    ImGui::SameLine();
+    sameLineIf(ImGui::CalcTextSize(tr("North America")).x + 2 * ImGui::GetStyle().FramePadding.x);
     if (ImGui::SmallButton(tr("North America"))) S.chans[0] = 0, snprintf(S.chans, sizeof S.chans, "136.100 136.300 136.650 136.800 136.975"), plat::prefs().setS("vdl2Chans", S.chans);
 }
 

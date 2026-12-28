@@ -238,13 +238,17 @@ void tuner(App& a, bool& retune) {
         }
         ImGui::EndCombo();
     }
-    ImGui::SameLine(0, 8 * gUi);
+    sameLineIf(ImGui::CalcTextSize(tr("Centre on region")).x + 2 * ImGui::GetStyle().FramePadding.x, 8 * gUi);
     if (ImGui::SmallButton(tr("Centre on region"))) { tuneFreq(a, cur->centreMhz); retune = true; }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Tune to %.2f MHz: the channels of %s that fit the sample rate lie around it, off the radio's DC spike"), cur->centreMhz, cur->name);
     if (live(a) && t.inputRate > 0) {
-        ImGui::SameLine(0, 8 * gUi);
-        if (t.channelsCovered > 0) ImGui::TextDisabled(tr("%d of %zu channels in the band taken in"), t.channelsCovered, t.chans.size());
-        else ImGui::TextColored(pal::warnAmber(), tr("no %s channel in the band taken in"), t.region.c_str());
+        char b[160];
+        if (t.channelsCovered > 0) snprintf(b, sizeof b, tr("%d of %zu channels in the band taken in"), t.channelsCovered, t.chans.size());
+        else snprintf(b, sizeof b, tr("no %s channel in the band taken in"), t.region.c_str());
+        sameLineIf(ImGui::CalcTextSize(b).x, 8 * gUi);
+        ImGui::PushTextWrapPos(0);
+        if (t.channelsCovered > 0) ImGui::TextDisabled("%s", b); else ImGui::TextColored(pal::warnAmber(), "%s", b);
+        ImGui::PopTextWrapPos();
     }
 }
 
