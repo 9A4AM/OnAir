@@ -196,7 +196,7 @@ std::vector<cpu::Usage> Engine::cpuUsage() const {
     }
     return v;
 }
-Engine::~Engine() { stop(); flushResults(); }
+Engine::~Engine() { stop(); if (leftSrc_.joinable()) leftSrc_.join(); flushResults(); }
 
 void Engine::stop() {
     std::lock_guard<std::recursive_mutex> ctl(engineControlMutex());   // never in the middle of a retune on the tuning thread
@@ -228,7 +228,12 @@ void Engine::stop() {
     if (specTh_.joinable()) specTh_.join();
     live_ = false;
     if (src_) {
-        src_->stop(); src_.reset();
+        // a test signal that is still being built ends by itself: the next mode does not wait for it (~Engine does)
+        if (src_->stopLater()) leftSrc_ = namedThread("onair-srcend", [s = std::shared_ptr<IqSource>(std::move(src_)), before = std::make_shared<std::thread>(std::move(leftSrc_))]() mutable {
+            s->stop(); s.reset();
+            if (before->joinable()) before->join();
+        });
+        else { src_->stop(); src_.reset(); }
         char b[160];
         double dur = nSamp_ / std::max(1.0, rate_.load());
         snprintf(b, sizeof b, "source stopped (CPU load: spectrum %.0f%%, receiver %.0f%% of real time)", 100 * tSpec_ / std::max(1e-9, dur), 100 * tRx_ / std::max(1e-9, dur));

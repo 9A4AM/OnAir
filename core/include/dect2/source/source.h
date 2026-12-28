@@ -232,6 +232,9 @@ public:
     virtual ~IqSource() = default;
     virtual bool start(const TuneSettings& s, IqRing& ring, std::string& err) = 0;
     virtual void stop() = 0;
+    // Told to end, without waiting for it. True: it is still in the middle of something long (a test signal being built), touches nothing of its
+    // owner any more, and stop() and the destructor may run later, on any thread. False: nothing long, call stop() as always
+    virtual bool stopLater() { return false; }
     virtual bool retune(const TuneSettings& s, std::string& err) = 0; // live changes
     virtual double sampleRate() const = 0;
     virtual bool realtimeHardware() const { return false; }

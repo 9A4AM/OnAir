@@ -197,7 +197,12 @@ static struct Rig {
     double rate = kRate;                // what the scan has to ask for
     bool native = false;                // as the native drivers: a retune while the radio is away is accepted, and the radio opens itself again
     std::atomic<bool> away{false};      // unplugged
+    double lateStart = 0;               // seconds the first blocks after a reopening come late (a busy computer), while the radio is away or was
+    std::atomic<int> starts{0};
+    std::atomic<bool> burst{false};     // `brief` is on the air
 } rig;
+
+static std::vector<Station> brief;      // set before the scan starts
 
 class BandRadio : public IqSource {
 public:
@@ -210,6 +215,7 @@ public:
         moves_.assign(1, {-1e9, s.centerHz});
         t0_ = Clock::now();
         run_ = true;
+        late_ = rig.starts++ ? rig.lateStart : 0;
         th_ = std::thread([this, &ring] { loop(ring); });
         return true;
     }
@@ -238,7 +244,7 @@ private:
         std::mt19937 g(11);
         for (uint64_t k = 0; run_; k++) {
             const double start = (double)(k * N), end = start + (double)N;
-            std::this_thread::sleep_until(t0_ + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(end / rate_ + rig.delay)));
+            std::this_thread::sleep_until(t0_ + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(end / rate_ + rig.delay + (end / rate_ < 0.4 ? late_ : 0))));
             std::vector<std::pair<double, double>> mv;
             { std::lock_guard<std::mutex> lk(mu_); mv = moves_; if (moves_.size() > 64) moves_.erase(moves_.begin(), moves_.end() - 32); }
             size_t o = g() % (noiseTab.size() - N);
@@ -247,7 +253,9 @@ private:
                 const double a = mv[m].first * rate_ - start, z = m + 1 < mv.size() ? mv[m + 1].first * rate_ - start : 1e18;
                 const size_t from = (size_t)std::clamp(a, 0.0, (double)N), to = (size_t)std::clamp(z, 0.0, (double)N);
                 if (from >= to) continue;
-                for (const Station& s : stations) {
+                std::vector<Station> on = stations;
+                if (rig.burst) on.insert(on.end(), brief.begin(), brief.end());
+                for (const Station& s : on) {
                     const double off = s.mhz - mv[m].second / 1e6, amp = noiseRms * std::sqrt(std::pow(10, s.snrDb / 10) * 7.61e6 / rate_);
                     const double cfo = 1.5e-6 * s.mhz * 1e6;   // the radio's crystal
                     if (std::fabs(off) < 0.01) add(b, from, to, s.w->own, start, amp, cfo, rate_);
@@ -258,7 +266,7 @@ private:
             if (!rig.away) ring.write(b.data(), N);
         }
     }
-    double rate_ = kRate;
+    double rate_ = kRate, late_ = 0;
     std::mutex mu_;
     std::vector<std::pair<double, double>> moves_;   // from when (seconds) the radio is on which frequency
     Clock::time_point t0_;
@@ -347,7 +355,9 @@ struct Short {
 static DeviceInfo device(bool native, bool network) {
     rig.native = native;
     rig.away = false;
-    rig.delay = rig.dc = 0;
+    rig.delay = rig.dc = rig.lateStart = 0;
+    rig.starts = 0;
+    rig.burst = false;
     rig.rate = kRate;
     DeviceInfo d;
     d.kind = native ? DeviceInfo::Native : DeviceInfo::HackRF;
@@ -433,6 +443,30 @@ int main(int argc, char** argv) {
             return true;
         }), 5);
         CHECK(at >= 0, "drop: the radio was never away");
+    }
+    if (wanted("late")) {   // the same, and the first blocks of the reopened radio come late: they are of the channel before, whatever the time says
+        double at = -1;
+        const DeviceInfo d = device(false, false);
+        rig.lateStart = 0.03;
+        complete("late", shortScan("late", d, 5, [&](const Scanner& s, double t) {
+            if (at < 0 && s.progress().currentMHz > 475) { at = t; rig.away = true; }
+            if (at >= 0 && t > at + 4) rig.away = false;
+            return true;
+        }), 5);
+        CHECK(at >= 0, "late: the radio was never away");
+    }
+    if (wanted("burst")) {   // interference on an empty channel during the first sweep, and never again
+        const Wave w = plain(4.5e6, false);
+        brief = {{490, &w, 25, nullptr, "", ""}};
+        const DeviceInfo d = device(false, false);
+        rig.burst = true;
+        bool seen = false;
+        complete("burst", shortScan("burst", d, 5, [&](const Scanner& s, double) {
+            for (const ScanRow& r : s.rows()) if (r.result.freqMHz == 490 && r.state == ScanState::Signal) { seen = true; rig.burst = false; }
+            return true;
+        }), 5);
+        CHECK(seen, "burst: the first look did not see it");
+        brief.clear();
     }
     if (wanted("native")) {   // a radio that takes every retune while it is away; every channel has a name
         stations = {{474, &bravo, 12, "DVB-T", "Bravo", ""}, {482, &alpha, 25, "DVB-T", "Alpha", ""}, {490, &bravo, 12, "DVB-T", "Bravo", ""}};

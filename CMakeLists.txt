@@ -3810,6 +3810,9 @@ if(DECT2_BUILD_TESTS)
   add_executable(test_scan_steps tests/engine/test_scan_steps.cpp)   # the scanner's pure decisions (dect2/engine/scan_steps.h)
   target_link_libraries(test_scan_steps PRIVATE dect2core)
   add_test(NAME scan_steps COMMAND test_scan_steps)
+  add_executable(test_quick_stop tests/engine/test_quick_stop.cpp)   # stopping does not wait for a test signal that is still being built
+  target_link_libraries(test_quick_stop PRIVATE dect2core)
+  add_test(NAME quick_stop COMMAND test_quick_stop)
   add_executable(test_scan_band tests/engine/test_scan_band.cpp)   # a whole UHF band on a simulated radio: every channel found, and how fast
   target_link_libraries(test_scan_band PRIVATE dect2core)
   add_test(NAME scan_band COMMAND test_scan_band)

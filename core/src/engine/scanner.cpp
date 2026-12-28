@@ -390,6 +390,9 @@ void Scanner::run() {
             back = cap.take(0, 0.02, e.radioRate(), x, cancel_, dev_.kind == DeviceInfo::HackRF || dev_.kind == DeviceInfo::Native ? 10.0 : 3.0);
             for (int w = 0; w < 100 && back && e.radioLost() && !cancel_; w++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
             if (!back && !cancel_) { e.stop(); back = openRadio(tune); cap.restart(); }
+            // The clock starts again with the radio, and it is right from the first block that comes in time: on a busy computer that is not the first one,
+            // and until then samples of the channel before count as new ones
+            if (back) cap.take(0, 0.5, e.radioRate(), x, cancel_);
         }
         if (cancel_) return false;
         if (!back) { silent = true; openFailed(); }
@@ -407,7 +410,8 @@ void Scanner::run() {
             ScanFloors around;
             for (auto it = done.rbegin(); it != done.rend() && it - done.rbegin() < 3; ++it) around.add(it->second.floorDb);
             done.push_back({i, k});
-            const double occ = std::max(k.occupancyDb, k.levelDbfs - std::min(k.floorDb, around.lowest()));
+            c.floorDb = std::min(k.floorDb, around.lowest());
+            const double occ = std::max(k.occupancyDb, k.levelDbfs - c.floorDb);
             bool occupied = occ >= cfg_.occupancyDb;
             if (anyWidth) {
                 if (k.shape.valid) { occupied = true; c.widthMhz = k.shape.bwMhz; }
@@ -462,6 +466,21 @@ void Scanner::run() {
     auto useReceiver = [&](int m) {
         e.setStandard(m);
         for (int w = 0; w < 100 && e.activeStandard() != m - 1 && !cancel_; w++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    };
+
+    // A visit found nothing, and the radio is still on the channel. One wrong look is enough to bring a visit about (samples of the channel before, a burst of
+    // interference): three looks without any sign now, as for every other channel, and it is empty
+    auto quietNow = [&](const Channel& c) {
+        for (int n = 0; n < 3; n++) {
+            std::vector<cf32> x;
+            if (!cap.take(0, scanLookSeconds(c.ev), e.radioRate(), x, cancel_)) return false;
+            const ChannelLook k = lookAt(x, e.radioRate(), stdMode, chBw, anyWidth);
+            ScanEvidence v;
+            v.occupied = k.shape.valid || std::max(k.occupancyDb, k.levelDbfs - c.floorDb) >= cfg_.occupancyDb;
+            v.z = k.tv.z;
+            if (v.sign() || k.tv.named()) return false;
+        }
+        return true;
     };
 
     // ---- a visit: the receiver starts on the channel, and reads it. patient: with all the time it can need, both DVB receivers in turn
@@ -570,6 +589,16 @@ void Scanner::run() {
             // the standard is there but too weak to decode (a T2 preamble, DTMB frame headers): still listed, unlike a signal of another kind
             r.seen = cfg_.dtmb ? t.dtmb.header >= 0 : !cfg_.atsc3 && !cfg_.isdbt && !cfg_.atsc && t.p1Count > 0 && t.p1.valid &&
                      t.p1Count < 100 * std::chrono::duration<double>(Clock::now() - tl).count();   // a bare carrier gives hundreds of them a second, frames do not
+            if (!r.seen && !fieldSync && quietNow(c)) {
+                r.note = "empty";
+                r.standard.clear();
+                r.occupied = false;
+                c.finished = true;
+                c.r = r;
+                publish(i, ScanState::Final, r);
+                return Went::Done;
+            }
+            if (cancel_) return Went::Stopped;
             if (cfg_.dtmb) r.standard = "DTMB";
             if (fieldSync) r.standard = "ATSC";
             if (t.p1Count > 0 && t.p1.valid) {

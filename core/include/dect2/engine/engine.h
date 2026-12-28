@@ -1007,6 +1007,7 @@ private:
     std::atomic<bool> iqTapOn_{false};
     bool recSigmf_ = true;
     std::unique_ptr<IqSource> src_;
+    std::thread leftSrc_;   // ends the sources that stopLater() let go
     SpectrumAnalyzer analyzer_{8192};
     ZoomSpectrum zoom_;                 // the zoom spectrum (fed by the spectrum thread after analyzer_, taken by the analysis thread)
     mutable std::mutex zoomMu_;         // zoomPlan_ and zoomFrame_
