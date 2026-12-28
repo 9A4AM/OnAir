@@ -153,6 +153,51 @@ static void widths() {
     CHECK((scanOtherWidths(6, 6e6) == V{5, 1.7}), "6 Msps holds neither 8 nor 7 MHz");
 }
 
+// What a channel needs next: nothing is empty before three looks, nothing with a sign is given up before a patient visit
+static void order() {
+    using S = ScanStep;
+    ScanEvidence v;
+    for (v.looks = 0; v.looks < 3; v.looks++) CHECK(scanNextStep(v, false, false, false) == S::Look, "called empty after %d looks", v.looks);
+    CHECK(scanNextStep(v, false, false, false) == S::Done, "an empty channel is looked at for ever");
+    v.z = 4.6;
+    CHECK(scanNextStep(v, false, false, false) == S::Patient, "a weak sign of a standard is given up without a visit");
+    v = {}; v.looks = 1; v.occupied = true;
+    CHECK(scanNextStep(v, false, false, false) == S::Patient, "power without a name does not get the patient visit");
+    v.named = true;
+    CHECK(scanNextStep(v, false, false, false) == S::Decode, "a named channel is not decoded first");
+    CHECK(scanNextStep(v, true, false, false) == S::Patient, "a named channel that did not decode is given up after the short visit");
+    CHECK(scanNextStep(v, true, true, false) == S::Done, "a channel is visited patiently twice");
+    CHECK(scanNextStep(v, true, false, true) == S::Done, "a finished channel is visited again");
+    v = {};
+    CHECK(scanLookSeconds(v) == 0.020, "the first look is not the short one");
+    v.z = 4.2;
+    CHECK(scanLookSeconds(v) == 0.040, "a half seen standard gets no longer look");
+    v = {}; v.looks = 2; v.occupancyDb = 1.2;
+    CHECK(scanLookSeconds(v) == 0.120, "weak power does not get the long look");
+    v.occupancyDb = 0.3;
+    CHECK(scanLookSeconds(v) == 0.020, "an empty channel gets a long look");
+    for (int k = 0; k < 3; k++) {
+        const ScanPatience p = scanFirstPatience(k > 0, k > 1);
+        CHECK(p.noSign > 0 && p.withSign >= p.noSign, "a sign of a signal shortens the wait");
+    }
+}
+
+// The time of a sample: a burst that waited in the ring reads late, and must not make its old samples look new
+static void arrival() {
+    const double rate = 1e6;
+    ArrivalClock c;
+    double t = 0;
+    for (int i = 0; i < 50; i++) { t += 0.01; CHECK(std::fabs(c.add(t, 10000, rate) - (t - 0.01)) < 1e-6, "steady blocks: block %d at the wrong time", i); }
+    // 200 ms of nothing, then the twenty blocks that waited, all at once
+    const double late = t + 0.2;
+    for (int i = 0; i < 20; i++) CHECK(std::fabs(c.add(late, 10000, rate) - (t + 0.01 * i)) < 1e-6, "the burst's block %d is taken for new", i);
+    // 100 ms of samples lost: the estimate may be early, never late, and it recovers
+    t = late + 0.1;
+    double first = 0;
+    for (int i = 0; i < 120; i++) { t += 0.01; first = c.add(t, 10000, rate); CHECK(first <= t - 0.01 + 1e-6, "after a loss old samples are taken for new"); }
+    CHECK(std::fabs(first - (t - 0.01)) < 1e-6, "the clock does not recover from lost samples");
+}
+
 int main() {
     neighbours();
     dcSpike();
@@ -160,6 +205,8 @@ int main() {
     width();
     leaving();
     widths();
+    order();
+    arrival();
     printf(fails ? "scan steps: FAILED\n" : "scan steps: ok\n");
     return fails ? 1 : 0;
 }
