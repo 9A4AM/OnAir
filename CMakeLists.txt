@@ -1054,9 +1054,12 @@ if(DECT2_BUILD_APP)
   endif()
   if(APPLE)
     list(APPEND APP_SOURCES app/platform/platform_cocoa.mm app/platform/airplay_cocoa.mm app/platform/power_cocoa.mm app/platform/clipimg_cocoa.mm)
+    list(APPEND APP_SOURCES app/tv/hbbtv_view.mm)
+    set_source_files_properties(app/tv/hbbtv_view.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
   else()
-    list(APPEND APP_SOURCES app/platform/platform_posix.cpp app/platform/clipimg.cpp)
+    list(APPEND APP_SOURCES app/platform/platform_posix.cpp app/platform/clipimg.cpp app/tv/hbbtv_view_stub.cpp)
   endif()
+  list(APPEND APP_SOURCES app/tv/hbbtv_logic.cpp)   # HbbTV: the choice of the application, the address check, when a page closes
   list(APPEND APP_SOURCES app/platform/platform_web.cpp)   # the browser build's platform services (Emscripten only; empty elsewhere)
   list(APPEND APP_SOURCES app/web/store_web.cpp)   # the browser store (Emscripten: IDBFS under /onair); empty code on desktop
   # the voice key window and the OS keychain behind it (app/keys, app/platform/keychain_*): one keychain file per system, compiled only there
@@ -1362,7 +1365,7 @@ if(DECT2_BUILD_APP)
   target_sources(dect2 PRIVATE server/server_config.cpp)
   target_sources(dect2 PRIVATE app/codec/speech_codec_ui.cpp)   # the user-installed speech codec gate and legal notice (TETRA voice)
   if(APPLE)
-    target_link_libraries(dect2 PRIVATE "-framework AVFoundation" "-framework AVKit" "-framework CoreLocation" "-framework ImageIO" "-framework CoreGraphics" "-framework Security")
+    target_link_libraries(dect2 PRIVATE "-framework AVFoundation" "-framework AVKit" "-framework CoreLocation" "-framework ImageIO" "-framework CoreGraphics" "-framework Security" "-framework WebKit")
   endif()
   if(WIN32)
     target_link_libraries(dect2 PRIVATE comdlg32 ole32 oleaut32 advapi32 wtsapi32)
@@ -1648,6 +1651,10 @@ if(DECT2_BUILD_TESTS)
   add_executable(test_tv_interactive tests/tv/test_tv_interactive.cpp)   # interactive data services: PMT AIT / carousel streams, AIT launch URLs, carousel files and their text
   target_link_libraries(test_tv_interactive PRIVATE dect2core)
   add_test(NAME tv_interactive COMMAND test_tv_interactive)
+  add_executable(test_hbbtv tests/tv/test_hbbtv.cpp app/tv/hbbtv_logic.cpp)   # HbbTV: which application is offered, which addresses pass, when an open page closes
+  target_include_directories(test_hbbtv PRIVATE app)
+  target_link_libraries(test_hbbtv PRIVATE dect2core)
+  add_test(NAME hbbtv COMMAND test_hbbtv)
   add_executable(test_mpt1327 tests/mpt1327/test_mpt1327.cpp)   # MPT1327 control channel: check code, address codewords, FFSK decoder, engine receiver
   target_link_libraries(test_mpt1327 PRIVATE dect2core)
   add_test(NAME mpt1327 COMMAND test_mpt1327)
