@@ -763,6 +763,8 @@ struct DrmReceiver::Impl {
         int lo, hi;
         auto L = be.layout();
         if (L) { lo = L->kmin; hi = L->kmax; } else { lo = kSafe[mode][0]; hi = kSafe[mode][1]; }
+        // the noise and the weights per carrier belong to the old range
+        if (lo != kEqLo || hi != kEqHi) { carN.clear(); carP.clear(); carH.clear(); carCnt = 0; fw.clear(); }
         kEqLo = lo; kEqHi = hi;
         // lattice carriers over the whole kept range
         kG0 = kLoW;
