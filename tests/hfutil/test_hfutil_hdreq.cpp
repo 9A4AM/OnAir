@@ -148,6 +148,11 @@ int main() {
         check(on.ber() < 1e-3 && on.messages == 1, "3200 bit/s ITU-R Poor 15 dB with the equaliser");
         check(off.ber() > 0.05, "without the equaliser the ITU-R Poor channel does not decode");
     }
+    {   // the start is in a deep fade, and data before the next preamble looks like one: it must not be taken, or the whole message is lost
+        Trial t; t.bps = 3200; t.frames = 72; t.ch = Ch::Poor; t.snr = 15; t.sec = 3 * 8.64 - 1; t.seed = 2;
+        const Result r = report("poor, faded start", t);
+        check(r.ber() < 1e-2 && r.missedBytes > 0 && r.missedBytes < 4000, "joined at the next real preamble after a faded start");
+    }
     {
         Trial t; t.bps = 9600; t.frames = 9; t.ch = Ch::Poor; t.snr = 36; t.sec = 6; t.seed = 3;
         check(report("poor, 64QAM", t).ber() < 1e-2, "9600 bit/s ITU-R Poor 36 dB");

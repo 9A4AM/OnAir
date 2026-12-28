@@ -481,6 +481,9 @@ struct HighRateRx::Impl {
         float e = 0;
         for (int k = 0; k < 184; k++) { const cf v = symAt(k - 184); s += v * std::conj(psk8(kSync184[k])); e += std::abs(v); }
         const bool start = e > 0 && std::abs(s) / e > (useEq ? 0.35 : 0.5);
+        // Without the sync symbols only the block itself speaks for a preamble, and data in a fade can look like one (clarity up to 0.23, at a wrong
+        // rate or frequency: everything after it was lost). A real reinserted preamble is read clearly (0.99), or the next one is, 8.64 s later
+        if (useEq && !start && rateFit < 0.4) return false;
         bps = r; frames = fr; frame = 1; superN = 0; badProbes = 0; goodProbes = 0;
         if (useEq) eqStart(start, dv, hh);
         hPrev = hh; hPrevPos = posOf(kBlock - 16);
