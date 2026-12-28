@@ -258,6 +258,8 @@ Then open **HD Radio** and press **Look again** in the **?** popup next to the s
   message instead of risking a crash. Set `DECT2_FAAD_HDC_PATH` to the full path of the file to use one that is not in a codecs folder.
 - The sound is 44.1 kHz stereo, played with the same volume, mute and automatic level control as the other modes. A missing or damaged packet is
   silence for that packet, and the decoder starts again after it; three decode errors in a row also restart it.
+- Left and right are the right way round with every version of the patch. nrsc5 gave them out swapped until 18 December 2026; OnAir tests which kind
+  your library is and turns the sound round when it needs to, so an older library does not have to be built again.
 - Only the main stream of each program is played (the digital "core"); the hybrid enhancement streams are ignored, as in nrsc5.
 - OnAir has been tested against a stand-in library, not against a real patched FAAD2 and a real station; if the real library behaves differently
   (a different file name, or a version the check refuses), please open an issue with the message the **?** popup shows.
@@ -330,6 +332,7 @@ Then press **Look again** on the HD Radio transmit page. `DECT2_HDC_ENC_PATH` ca
 
 - FM: HD1 at 48 and HD2 at 32 kbit/s, or 64 and 16 (Advanced); HD3 and HD4 (MP3, MP11) at 20 kbit/s. AM: HD1 at 16 kbit/s, HD2 at 14 (MA1) or 18 (MA3).
   All programmes carry the same sound.
+- Left and right go out the right way round with every version of the encoder (it was corrected on 25 December 2026; an older one works as well).
 - The digital sound arrives several seconds after the analog sound: OnAir does not delay the analog signal to match it.
 - OnAir has been tested against a stand-in library, not the real encoder or an HD Radio receiver.
 
