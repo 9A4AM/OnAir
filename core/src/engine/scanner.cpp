@@ -368,7 +368,9 @@ void Scanner::run() {
             if (reset && slowLink && e.retune(tune) && !cap.take(settle, 0.002, e.radioRate(), x, cancel_)) return Tuned::Lost;
             const uint64_t rc = e.resetCount();
             if (reset ? e.retuneReset(tune) : e.retune(tune)) {
-                for (int w = 0; reset && w < 100 && e.resetCount() == rc && !cancel_; w++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                // until the receiver has really started again: before that its reports can be those of a channel the scan looked at earlier. A busy
+                // machine with a backlog can need more than half a second
+                for (int w = 0; reset && w < 1000 && e.resetCount() == rc && !cancel_; w++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
                 return Tuned::Yes;
             }
             if (n == 0 && (e.radioLost() || !cap.take(0.1, 0.01, e.radioRate(), x, cancel_, 1.0))) return Tuned::Lost;   // samples still come: asked once more
