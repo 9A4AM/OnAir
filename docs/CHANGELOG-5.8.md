@@ -10,15 +10,26 @@
 - **A large TV picture above the spectrum**: TV, camera and DAB video can fill the middle of the window with the spectrum and waterfall under it. The player's controls are in tidy rows.
 - **New level meters and tabs**, and the empty lines and strips across the window are gone.
 - **Interactive TV (HbbTV)**: when a channel has an app of its own (the red button of a TV set), the TV player has a button for it. On the Mac it opens over the picture with a remote control; on Windows and Linux it opens in the web browser. Nothing opens by itself.
+- **DVB-T on RTL-SDR sticks**: the stick's own TV receiver decodes the channel, so whole 6, 7 and 8 MHz channels play on a stick that is too slow to send them to the computer, with little processor time. There is no spectrum meanwhile. Made for the R820T and R828D tuners (Blog V3 and V4); please tell us how it goes with yours. The radio settings switch it off.
+- **A much faster TV scan**: the scanner looks at the whole band first and then decodes only the channels with a signal. Channels appear in the list while it runs, and a click on one stops the scan and tunes to it.
+- **CDR transmit**: send your own station, with your own name, text and FM sound. Live digital sound needs a DRA+ encoder that you install yourself.
+- **The update window opens by itself** when there is a new version, once for each version.
+
+## Better reception
+
+- **TV and digital radio with strong echoes**: DVB-T, DVB-T2, ISDB-T, ATSC, cable TV, DVB-SH, CMMB and DRM keep decoding when an echo is as strong as the signal, arrives early or late, or moves.
+- **Analog TV finds everything by itself**: weak or misplaced sound carriers, the FM pre-emphasis, colour from 8 Msps on, and pictures from game consoles, home computers and cheap cameras whose timing is not quite standard.
+- **FM radio needs about a third less processor time**, with the same sound and RDS.
 
 ## Fixed
 
+- **Scan**: a carrier without a programme is no longer listed as an ATSC station, the name of the network is no longer missing, a radio that is unplugged ends the scan with a message, and a scan you stop early keeps the names it knew before.
+- **Mac with Homebrew's SoapySDR modules**: the module that comes with OnAir (SoapyRemote) and the ones in your own module folder are loaded again.
 - **HackRF pulled out while running**: OnAir no longer closes with an error; it says that the radio is gone.
 - **The gain changes while you drag its slider**, not only when you let go.
 - **The waterfall keeps its colours when you resize or zoom the window.** The noise used to get brighter or darker with the size.
 - **TV channel width is found on signals with strong echoes**, where automatic used to pick a wrong width and never locked.
 - **Much less memory**: the fonts for Chinese, Japanese and Korean are read from their file instead of being copied.
-
 - TETRAPOL: the sound no longer breaks up when a call carries signalling between the speech, and no longer jumps to full loudness after a pause.
 - Every mode: the sound comes back at the same level after a pause.
 - The mouse wheel changes number boxes without a fixed range by a sensible step.
