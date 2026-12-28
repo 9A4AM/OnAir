@@ -20,6 +20,9 @@
 - **TV and digital radio with strong echoes**: DVB-T, DVB-T2, ISDB-T, ATSC, cable TV, DVB-SH, CMMB and DRM keep decoding when an echo is as strong as the signal, arrives early or late, or moves.
 - **Analog TV finds everything by itself**: weak or misplaced sound carriers, the FM pre-emphasis, colour from 8 Msps on, and pictures from game consoles, home computers and cheap cameras whose timing is not quite standard.
 - **FM radio needs about a third less processor time**, with the same sound and RDS.
+- **HF data (MIL-STD-188-110 / STANAG 4539)**: a message whose start is lost in a fade is read from the next preamble on. Before, the rest of it could come out as garbage, or at a wrong data rate.
+- **DMR echo equaliser** (Settings > Advanced): it no longer spoils calls that were readable without it, and finds more of a call with an echo of one symbol.
+- **HFDL, DME and the signal identifier** need a fifth to a quarter less processor time.
 
 ## Fixed
 
@@ -45,3 +48,7 @@
 - **PI4 beacons:** fixed. The mode had the wrong symbol time and tone spacing and could not read a real beacon; it now follows the published description, down to about -20 dB.
 - **FSK441 meteor scatter:** pings are read without the wrong characters around them, longer signals stay in step, and pings about 3 dB weaker are found.
 - **Yaesu Fusion:** the squelch code of a call is shown (its bit was read the wrong way round), and so is narrow deviation.
+- **CP-16**: all speeds and tone spacings are read. At 1.5, 2 and 4 seconds a character, and at 1 second with 20 Hz, most letters were wrong.
+- **FT2 and FT4**: far fewer false messages from noise.
+- **JT6M**: fewer false messages from noise.
+- **W1A**: clear speech is recognised with more voices.
