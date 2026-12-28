@@ -932,7 +932,11 @@ struct DrmReceiver::Impl {
             int64_t first = oldest; while (sOf(first) != 0) first++;
             eqNext = first; framesSync = 0; char b2[120]; snprintf(b2, sizeof b2, "DRM: frame start found (time reference correlation %.2f)", bv); log(b2);
             drainEqualize(t);
-        } else if (t > 10 * ns) { hypAcc.clear(); restartSearch("no frame start"); }
+        } else if (t > 10 * ns) {
+            DIAG_DEBUG(714752, "No DRM frame start was found in the search window (%lld symbols), so the search for the signal restarts.", (long long)t);
+            hypAcc.clear();
+            restartSearch("no frame start");
+        }
     }
 
     // raw channel estimates at the lattice pilots of a symbol
