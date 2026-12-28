@@ -314,7 +314,8 @@ struct HighRateRx::Impl {
     std::vector<ProbeEst> prs;
     int64_t frameK = 1, probedFrames = 0;   // the next frame to read (from the lock), frames whose following probes are estimated
     bool syncBefore = false;                // the 184 sync symbols precede the lock block
-    struct SuperInfo { int bps = 0, frames = 0; std::array<uint8_t, kBlock> blk{}; };
+    struct SuperInfo { int bps = 0, frames = 0; std::array<uint8_t, kBlock> blk{}; int newBps = 0, newFrames = 0; };
+    double rateFit = 0;                     // how clearly the rate in use was read, 0 .. 1 (readDEq)
     std::vector<SuperInfo> supers;          // per superframe since the lock: the rate and the 103 known symbols
     float inScale = 1;
     double eqNoise = 0.05;                  // noise per sample, relative to the signal at the lock
@@ -800,9 +801,17 @@ struct HighRateRx::Impl {
         addProbe(estimate(bs + 72));
         SuperInfo& ni = supers[(size_t)sIdx + 1];
         int dv[3];
-        readDEq(bs, ni.blk.data(), dv);
+        const double fit = readDEq(bs, ni.blk.data(), dv);
         int r = 0, fr = 0;
-        if (hdrFromD(dv, r, fr)) { ni.bps = r; ni.frames = fr; }
+        // A reinserted preamble that falls into a fade is misread, and a wrong rate spoils everything up to the next one, 8.64 s later. Another rate
+        // than the one in use is taken only when it was read more clearly, or for the second time in a row
+        ni.newBps = ni.newFrames = 0;
+        if (hdrFromD(dv, r, fr)) {
+            const SuperInfo& was = supers[(size_t)sIdx];
+            if (r == was.bps && fr == was.frames) { ni.bps = r; ni.frames = fr; rateFit = std::max(rateFit, fit); }
+            else if (fit > rateFit || (r == was.newBps && fr == was.newFrames)) { ni.bps = r; ni.frames = fr; rateFit = fit; }
+            else { ni.newBps = r; ni.newFrames = fr; }
+        }
         int dd[3];
         hdrDValues(ni.bps, ni.frames, dd);
         ni.blk = block103(dd);
@@ -811,13 +820,15 @@ struct HighRateRx::Impl {
 
     // D0 D1 D2 of the 103 block at symbol bs, equalised with the channel of its probes (in prs); decisions on the four even phases.
     // blk: the block's symbols (the D part is not used)
-    void readDEq(int64_t bs, const uint8_t* blk, int dv[3]) const {
+    // Returns how clear they are: the weakest of the three sums over its 13 symbols against the size of those symbols, 1 without noise
+    double readDEq(int64_t bs, const uint8_t* blk, int dv[3]) const {
         std::complex<double> w[kNff], b[kMaxFb];
         double g = 1;
         int l1 = 0, nfb = 0;
         cf hh[kCirN];
         cf zd[39];
         int dec[39];
+        double fit = 1;
         for (int k2 = 32; k2 < 71; k2++) {
             if ((k2 - 32) % 13 == 0) { interpH((double)(bs + k2 + 6), hh); mmse(hh, w, b, nfb, g, l1); }
             const cf z = eqSymbol(bs + k2, l1, w, b, nfb, g, [&](int j) { const int r = k2 - j; return r >= 32 ? psk8(dec[r - 32]) : psk8(blk[r]); });
@@ -827,10 +838,13 @@ struct HighRateRx::Impl {
         }
         for (int i = 0; i < 3; i++) {
             cf a(0, 0);
-            for (int k2 = 0; k2 < 13; k2++) a += zd[13 * i + k2] * std::conj(psk8(kBarker[k2]));
+            double size = 1e-12;
+            for (int k2 = 0; k2 < 13; k2++) { a += zd[13 * i + k2] * std::conj(psk8(kBarker[k2])); size += std::abs(zd[13 * i + k2]); }
             const int q = (int)std::lround(std::arg(a) / (kPi / 2));
             dv[i] = ((q % 4 + 4) % 4) * 2;
+            fit = std::min(fit, (double)(a * std::polar(1.f, (float)(-q * kPi / 2))).real() / size);   // only the part along the value chosen
         }
+        return fit;
     }
 
     // at an acquisition: the channel of the block's two probes (they must agree: else it was data that looked like the block), and
@@ -854,7 +868,7 @@ struct HighRateRx::Impl {
         prs.push_back(a);
         prs.push_back(b2);
         eqNoise = 0.02;
-        readDEq(0, supers[0].blk.data(), dv);
+        rateFit = readDEq(0, supers[0].blk.data(), dv);
         return true;
     }
 
