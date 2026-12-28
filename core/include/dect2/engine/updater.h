@@ -65,6 +65,13 @@ inline int startupCheckAction(bool enabled, double sinceStart, int attempts, boo
     if (attempts == 1 && firstFailed && sinceFail >= 30) return 2;
     return 0;
 }
+// Does the update window open by itself now? Once for each new version: not again for the one it was shown for, nor for an older one, nor for one the user skipped;
+// and not over another window that is open.
+inline bool updateWindowDue(const std::string& version, const std::string& shownFor, const std::string& skipped, bool otherOpen) {
+    if (version.empty() || otherOpen) return false;
+    if (!shownFor.empty() && compareVersions(version, shownFor) <= 0) return false;
+    return skipped.empty() || compareVersions(version, skipped) > 0;
+}
 std::string sha256File(const std::string& path, std::string* err = nullptr);
 std::string sha256Bytes(const void* data, size_t n);
 // An https download to a file through curl (no shell, no console window on Windows); the exit code of curl (0 = ok, -1 = cancelled by `cancel`). tick() runs about every 100 ms.
