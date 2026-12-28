@@ -50,7 +50,7 @@ const char* kDraNote = "DRA+ sound of the selected service";
 void draNotice(const dect2::CdrTelemetry& t, bool compact) {
     if (t.draFound) {
         ImGui::TextColored(kGood, "%s", tr("DRA+ decoder loaded"));
-        if (!compact) { ImGui::SameLine(); codecHelpButton(CodecHelp::Dra); }
+        if (!compact) { sameLineIf(ImGui::GetFrameHeight()); codecHelpButton(CodecHelp::Dra); }
         return;
     }
     iconInline(Ic::Warning, ImGui::GetColorU32(kWarn));

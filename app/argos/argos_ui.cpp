@@ -272,7 +272,7 @@ void tab(App& a) {
     if (ImGui::Combo("##arglink", &S.link, links, 3)) { plat::prefs().setI("argosLink", S.link); a.engine.argos().setLink(S.link); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Automatic: the downlink above 430 MHz, the uplink below (and for a file)"));
     ImGui::SameLine();
-    if (live(a)) ImGui::TextDisabled("%s", dect2::argosSummary(a.rx.argos).c_str());
+    if (live(a)) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", dect2::argosSummary(a.rx.argos).c_str()); ImGui::PopTextWrapPos(); }
     const int v0 = S.view;
     subNav("argv", S.view, {tr("Bursts"), tr("Platforms"), tr("Downlink"), tr("Raw bits")});
     if (S.view != v0) plat::prefs().setI("argosView", S.view);

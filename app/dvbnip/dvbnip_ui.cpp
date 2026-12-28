@@ -168,7 +168,7 @@ void sessionsView(App& a) {
 void tab(App& a) {
     loadState();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr("DVB-NIP: internet data sent over a DVB-S2 satellite carrier. Set the carrier in the tuning bar."));
+    { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("DVB-NIP: internet data sent over a DVB-S2 satellite carrier. Set the carrier in the tuning bar.")); ImGui::PopTextWrapPos(); }
     ImGui::Spacing();
     subNav("nipv", S.view, {"Information", "Files", "Sessions"});
     if (!live(a)) { notRunning(a); return; }

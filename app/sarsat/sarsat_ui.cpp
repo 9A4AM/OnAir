@@ -163,7 +163,7 @@ void beaconsView(App& a) {
     const dect2::SarsatTelemetry& t = a.rx.sarsat;
     d40SarsatIncidentsCard();   // 4.0: incidents grouped by beacon (app/d40)
     if (t.log.empty()) {
-        ImGui::TextDisabled("%s", tr("no beacon decoded yet; a beacon sends a burst about every 50 seconds"));
+        ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("no beacon decoded yet; a beacon sends a burst about every 50 seconds")); ImGui::PopTextWrapPos();
         return;
     }
     S.sel = std::max(0, std::min((int)t.log.size() - 1, S.sel));

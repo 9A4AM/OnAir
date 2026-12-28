@@ -173,7 +173,7 @@ void spectrogram(App& a, const HamsciTelemetry& t, float h) {
             }
     }
     ImGui::Dummy(ImVec2(w, h));
-    ImGui::TextDisabled(tr("%.1f s per column, %.2f Hz per row, window %.0f Hz wide, centre %.1f Hz"), t.qrss.rowSec, t.qrss.binHz, t.qrss.spanHz, t.qrss.centreHz);
+    ImGui::PushTextWrapPos(0); ImGui::TextDisabled(tr("%.1f s per column, %.2f Hz per row, window %.0f Hz wide, centre %.1f Hz"), t.qrss.rowSec, t.qrss.binHz, t.qrss.spanHz, t.qrss.centreHz); ImGui::PopTextWrapPos();
     (void)a;
 }
 

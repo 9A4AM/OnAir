@@ -268,7 +268,7 @@ void logExportRow() {
         }
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Every frame heard since the receiver started (not only the list below), each with its UTC date and time, ground stations and link frames included."));
-    ImGui::SameLine(0, 6 * gUi);
+    sameLineIf(ImGui::CalcTextSize(tr("Clear log"), nullptr, true).x + 2 * ImGui::GetStyle().FramePadding.x, 6 * gUi);
     if (ImGui::SmallButton(tr("Clear log"))) { gLog.clear(); note.clear(); }
     if (!note.empty()) { ImGui::SameLine(0, 8 * gUi); ImGui::TextDisabled("%s", tr(note.c_str())); }
 }

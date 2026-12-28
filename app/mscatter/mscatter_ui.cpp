@@ -121,7 +121,7 @@ void barChart(const char* id, const std::vector<int>& v, float h, const std::vec
 void controls(App& a) {
     const dect2::MsTelemetry& t = a.rx.mscatter;
     if (ImGui::Button(tr("Clear"))) a.engine.mscatter().clearResults();
-    ImGui::SameLine();
+    flowNext();
     if (ImGui::Button(tr("Copy"))) {
         std::string txt = dect2::ms::csvHeader();
         const double bhz = t.centreHz > 0 ? t.centreHz + t.cfoHz : 0.0;
@@ -129,21 +129,22 @@ void controls(App& a) {
         ImGui::SetClipboardText(txt.c_str());
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Copies the pings as CSV: id, UTC time, duration, peak level, Doppler, drift, type, beacon frequency."));
-    ImGui::SameLine();
+    flowNext();
     ImGui::Checkbox(tr("Log to file"), &S.logOn);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Appends every ping to meteor_scatter.csv in the data folder, also when nobody watches the screen."));
-    ImGui::SameLine();
+    flowNext();
     ImGui::SetNextItemWidth(160 * gUi);
     ImGui::SliderInt("##msthr", &S.thr, 8, 24, tr("threshold %d dB"));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How far above its long-term level a spectrum bin must rise to count as an echo. Lower finds weaker pings and more false ones."));
-    ImGui::SameLine();
+    flowNext();
     ImGui::SetNextItemWidth(110 * gUi);
     ImGui::Combo("##msfft", &S.fftSel, "FFT 1024\0FFT 2048\0FFT 4096\0FFT 8192\0");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Waterfall and detector resolution. A larger FFT separates the echo from the beacon line more finely and shows fainter pings, a smaller one follows short pings in time more closely. Restarts the detector."));
-    ImGui::SameLine();
+    flowNext();
     ImGui::SetNextItemWidth(110 * gUi);
     ImGui::Combo("##msbw", &S.bwSel, "3 kHz\0006 kHz\00012 kHz\00024 kHz\00048 kHz\0");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Analysis bandwidth around the centre. A narrower one lowers the noise, a wider one finds the beacon further from the centre. Restarts the detector."));
+    flowEnd();
 }
 
 void pingsView(App& a) {
@@ -174,7 +175,7 @@ void pingsView(App& a) {
         }
         ImGui::EndTable();
     }
-    if (t.pings.empty()) ImGui::TextDisabled("%s", tr("no ping yet: on GRAVES a quiet hour brings a few, a shower peak hundreds"));
+    if (t.pings.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("no ping yet: on GRAVES a quiet hour brings a few, a shower peak hundreds")); ImGui::PopTextWrapPos(); }
     for (const auto& p : t.pings) {
         if (p.id != S.sel) continue;
         ImGui::Spacing();

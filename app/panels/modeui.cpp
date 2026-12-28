@@ -637,8 +637,10 @@ void wideCarriersTable(App& a, float h) {
     ImGui::SetNextItemWidth(140 * gUi); ImGui::InputTextWithHint("##widefilt", tr("filter"), filter, sizeof filter);
     ImGui::SameLine(); ImGui::Checkbox(tr("locked only"), &onlyLocked);
     ImGui::SameLine(); ImGui::Checkbox(tr("on air only"), &onlyOnAir);
-    const int flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortTristate;
-    if (!ImGui::BeginTable("##widecars", 9, flags, ImVec2(0, h > 0 ? h : 160 * gUi))) return;
+    const float need = 600 * gUi;   // a pane narrower than the columns scrolls sideways, so the Listen buttons at the end can be reached
+    const bool narrow = ImGui::GetContentRegionAvail().x < need;
+    const int flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortTristate | (narrow ? ImGuiTableFlags_ScrollX : 0);
+    if (!ImGui::BeginTable("##widecars", 9, flags, ImVec2(0, h > 0 ? h : 160 * gUi), narrow ? need : 0.f)) return;
     ImGui::TableSetupScrollFreeze(0, 1);
     ImGui::TableSetupColumn(tr("Carrier MHz"), ImGuiTableColumnFlags_DefaultSort);
     ImGui::TableSetupColumn(tr("Level dB")); ImGui::TableSetupColumn(tr("SNR dB")); ImGui::TableSetupColumn(tr("Width kHz"));

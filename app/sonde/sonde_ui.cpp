@@ -425,10 +425,10 @@ void detailCard(const App& a) {
         };
         if (ImGui::SmallButton(tr("Save CSV..."))) put(".csv", dect2::xport::toCsv(dect2::xport::sondeTrackTable(s)));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The track points of this flight as a table: time, latitude, longitude and altitude"));
-        ImGui::SameLine();
+        sameLineIf(ImGui::CalcTextSize(tr("track KML...")).x + 2 * ImGui::GetStyle().FramePadding.x);
         if (ImGui::SmallButton(tr("track KML..."))) put(".kml", dect2::xport::toKml(fl.points, fl.tracks, s.serial));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The flight for Google Earth or OsmAnd: the ascent and the descent as lines with altitude, the launch, the burst and the landing (or the predicted landing)."));
-        ImGui::SameLine();
+        sameLineIf(ImGui::CalcTextSize("GPX...").x + 2 * ImGui::GetStyle().FramePadding.x);
         if (ImGui::SmallButton("GPX...")) put(".gpx", dect2::xport::toGpx(fl.points, fl.tracks, s.serial));
         sondeLiveKmlControls(&s);
         if (!tnote.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", tr(tnote.c_str())); }

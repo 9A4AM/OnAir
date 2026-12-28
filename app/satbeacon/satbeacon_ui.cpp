@@ -104,7 +104,7 @@ void carrierView(App& a) {
         if (t.lineSpacingHz > 0) kvRow(a, tr("other lines"), "second carrier %.3f kHz away", t.lineSpacingHz / 1e3);
     }
     ImGui::Spacing();
-    ImGui::TextDisabled("%s", tr("capture spectrum (dB over the noise): the narrow lines are carriers"));
+    { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("capture spectrum (dB over the noise): the narrow lines are carriers")); ImGui::PopTextWrapPos(); }
     plot("##sbrf", t.rfSpectrum, -t.inputRate / 2e3, t.inputRate / 2e3, std::max(100.f * gUi, ImGui::GetContentRegionAvail().y * 0.45f), IM_COL32(120, 170, 240, 255));
     if (ImGui::BeginTable("##sblines", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV)) {
         ImGui::TableSetupColumn(tr("lines")); ImGui::TableSetupColumn(tr("offset")); ImGui::TableSetupColumn(tr("level")); ImGui::TableSetupColumn("");
@@ -179,7 +179,7 @@ void summaryBlock(App& a) {
     const dect2::SbInfo* hl = find("Frame health");
     if (sat) { ImGui::TextColored(confColor(sat->confidence), "%s: %s [%s]", tr("Satellite"), sat->value.c_str(), confText(sat->confidence)); }
     const double mhz = t.centreHz > 0 ? (t.centreHz + t.cfoHz) / 1e6 : 0.0;
-    if (t.state > 0) ImGui::Text("%s %s  %.1f dB-Hz  %.1f dBFS  %llu %s%s%s", tr("Frequency"), mhz > 0 ? (std::to_string(mhz).substr(0, 10) + " MHz").c_str() : "", (double)t.snrDb, (double)t.levelDb, (unsigned long long)t.framesTotal, tr("frames"), hl ? ", " : "", hl ? hl->value.c_str() : "");
+    if (t.state > 0) { ImGui::PushTextWrapPos(0); ImGui::Text("%s %s  %.1f dB-Hz  %.1f dBFS  %llu %s%s%s", tr("Frequency"), mhz > 0 ? (std::to_string(mhz).substr(0, 10) + " MHz").c_str() : "", (double)t.snrDb, (double)t.levelDb, (unsigned long long)t.framesTotal, tr("frames"), hl ? ", " : "", hl ? hl->value.c_str() : ""); ImGui::PopTextWrapPos(); }
     ImGui::PopFont();
     ImGui::Separator();
 }

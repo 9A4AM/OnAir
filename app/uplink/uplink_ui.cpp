@@ -53,10 +53,10 @@ std::string name(uint32_t addr) {
 void counters(App& a) {
     const dect2::UplinkTelemetry& t = a.rx.uplink;
     ImGui::PushFont(a.mono, 0);
-    ImGui::Text(tr("Mode A %llu  C %llu  sidelobe %llu   intermode A/C/S %llu  A/C %llu   Mode S %llu  P5 %llu"), (unsigned long long)t.modeA, (unsigned long long)t.modeC,
-                (unsigned long long)t.modeAcSidelobe, (unsigned long long)t.intermodeAcs, (unsigned long long)t.intermodeAc, (unsigned long long)t.modeS, (unsigned long long)t.modeSSidelobe);
-    ImGui::Text("UF0 %llu  UF4 %llu  UF5 %llu  UF11 %llu  UF16 %llu  UF20 %llu  UF21 %llu  UF24 %llu", (unsigned long long)t.uf[0], (unsigned long long)t.uf[4], (unsigned long long)t.uf[5],
-                (unsigned long long)t.uf[11], (unsigned long long)t.uf[16], (unsigned long long)t.uf[20], (unsigned long long)t.uf[21], (unsigned long long)t.uf[24]);
+    { ImGui::PushTextWrapPos(0); ImGui::Text(tr("Mode A %llu  C %llu  sidelobe %llu   intermode A/C/S %llu  A/C %llu   Mode S %llu  P5 %llu"), (unsigned long long)t.modeA, (unsigned long long)t.modeC,
+                (unsigned long long)t.modeAcSidelobe, (unsigned long long)t.intermodeAcs, (unsigned long long)t.intermodeAc, (unsigned long long)t.modeS, (unsigned long long)t.modeSSidelobe); ImGui::PopTextWrapPos(); }
+    { ImGui::PushTextWrapPos(0); ImGui::Text("UF0 %llu  UF4 %llu  UF5 %llu  UF11 %llu  UF16 %llu  UF20 %llu  UF21 %llu  UF24 %llu", (unsigned long long)t.uf[0], (unsigned long long)t.uf[4], (unsigned long long)t.uf[5],
+                (unsigned long long)t.uf[11], (unsigned long long)t.uf[16], (unsigned long long)t.uf[20], (unsigned long long)t.uf[21], (unsigned long long)t.uf[24]); ImGui::PopTextWrapPos(); }
     ImGui::PopFont();
 }
 

@@ -45,7 +45,7 @@ int resolvedDemod(const App& a) { return S.demod >= 0 ? S.demod : (a.freqMhz < 3
 void banner(App& a) {
     load();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr("Tune an aeronautical voice channel (HF in USB, VHF in AM). Each SELCAL call is logged."));
+    ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("Tune an aeronautical voice channel (HF in USB, VHF in AM). Each SELCAL call is logged.")); ImGui::PopTextWrapPos();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("SELCAL (ARINC 714) is a call of two pairs of tones, 1 s each, from 16 tones (letters A B C D E F G H J K L M P Q R S, 312.6 - 1479.1 Hz). A code belongs to one aircraft: it carries no position, so no map. Put a file selcal_aircraft.tsv (CODE, tab, registration) in the data folder to see the aircraft."));
     flowNext(8 * gUi);
     listenControls(a, S.listen, "selcalListen", "selcal", tr("Play the channel audio; decoding is the same either way"));

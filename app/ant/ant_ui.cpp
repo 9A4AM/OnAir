@@ -138,9 +138,11 @@ void sensorView(App& a) {
         if (d->distanceM >= 0) { ImGui::SameLine(0, 16 * gUi); ImGui::Text("%.0f m", d->distanceM); }
     }
     ImGui::PopFont();
+    ImGui::PushTextWrapPos(0);
     ImGui::TextDisabled(tr("%s %u, transmission type %u%s, %s, %.1f dBFS, %llu frames%s"), d->typeName.c_str(), d->deviceNumber, d->transType,
                         d->marker == dect2::ant::kAntPlusMarker ? "" : " (another ANT network)", ago(t.timeSec, d->lastSec).c_str(), d->rssi,
                         (unsigned long long)d->frames, d->pairing ? ", pairing requested" : "");
+    ImGui::PopTextWrapPos();
     const float H = ImGui::GetContentRegionAvail().y;
     valuePlot(a, *d, std::max(120 * gUi, H * 0.45f));
     ImGui::Checkbox(tr("Auto range##antar"), &S.autoRange);

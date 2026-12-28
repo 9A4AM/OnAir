@@ -24,7 +24,7 @@ bool live(const App& a) { return a.rx.standard == 906; }   // the engine reports
 
 void presets(App& a) {
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr("Sidewalk: payloads are encrypted, headers only. 900 MHz band, 200 kHz channels, all heard at once"));
+    { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("Sidewalk: payloads are encrypted, headers only. 900 MHz band, 200 kHz channels, all heard at once")); ImGui::PopTextWrapPos(); }
     flowNext(8 * gUi);
     char cl[40]; snprintf(cl, sizeof cl, "%s##swclr", tr("Clear"));
     if (ImGui::Button(cl)) a.engine.sidewalk().clearResults();

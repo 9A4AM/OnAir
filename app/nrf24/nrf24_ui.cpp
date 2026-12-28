@@ -27,7 +27,7 @@ void banner(App& a) {
     ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.35f, 1), "%s", tr("Needs a 2.4 GHz SDR"));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Radios that reach 2.4 GHz and work here: HackRF One / Pro, PlutoSDR (with the extended frequency range), bladeRF, LimeSDR, USRP B200 / B210 / B205mini. Not possible: RTL-SDR (up to 1.7 GHz), Airspy R2 / Mini, SDRplay RSP1A / RSPduo / RSPdx and sound cards."));
     flowNext(8 * gUi);
-    ImGui::TextDisabled("%s", tr("Tune to a channel: 2400 + N MHz (N = 0..125). 250 kbit/s, 1 and 2 Mbit/s are tried together."));
+    { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("Tune to a channel: 2400 + N MHz (N = 0..125). 250 kbit/s, 1 and 2 Mbit/s are tried together.")); ImGui::PopTextWrapPos(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Enhanced ShockBurst frames of nRF24L01(+) chips (wireless mice and keyboards, sensors, toys, RC links). The address is not on the air as such: it is found by trying 3 to 5 byte addresses and accepting a frame whose CRC is valid. A frame with a CRC-8 (less certain than a CRC-16 one) is shown once it is seen three times. Frames of other 2.4 GHz systems (Bluetooth LE, Wi-Fi, Zigbee) are not ESB and give no frame."));
     flowNext(10 * gUi);
     char cl[40]; snprintf(cl, sizeof cl, "%s##nrf", tr("Clear"));

@@ -27,7 +27,7 @@ void banner(App& a) {
     ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.35f, 1), "%s", tr("Needs a user test"));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Written from the public Eurobalise specification (UNISIG SUBSET-036) only; no real recording was available. EBICab 700 and 900 telegram formats are not public and are not decoded: such bursts are listed with their length."));
     flowNext(8 * gUi);
-    ImGui::TextDisabled("%s", tr("Radio: HackRF or another receiver that reaches 4.2 MHz at 4 Msps or more, antenna: a small loop near the track-side antenna."));
+    { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("Radio: HackRF or another receiver that reaches 4.2 MHz at 4 Msps or more, antenna: a small loop near the track-side antenna.")); ImGui::PopTextWrapPos(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The up-link is a magnetic field around 4.234 MHz (FSK 3.951 / 4.516 MHz, 564.48 kbit/s). It exists only while a train's 27.095 MHz tele-powering field is over the balise. The radio is tuned 1 MHz higher so the signal stays clear of the DC spike."));
     flowNext(10 * gUi);
     char cl[40]; snprintf(cl, sizeof cl, "%s##ebi", tr("Clear"));

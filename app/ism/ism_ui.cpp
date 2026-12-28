@@ -109,9 +109,10 @@ void presets(App& a) {
     ImGui::SetNextItemWidth(110 * gUi);
     ImGui::Combo("##ismkind", &S.kind, kindLabels(), IM_ARRAYSIZE(kKinds));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Show only one kind of device."));
-    ImGui::SameLine(0, 10 * gUi);
+    flowNext(10 * gUi);
     if (ImGui::SmallButton(tr("Clear"))) a.engine.ism().clearDevices();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Forget the devices, the log and the unknown signals."));
+    flowEnd();
 }
 
 void privacyNote() {
