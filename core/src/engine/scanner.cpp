@@ -78,11 +78,13 @@ struct Capture {
     std::vector<cf32> buf;
     size_t want = 0;
     double from = 0, rate = 0;
+    double last = now();   // when samples came
     static double now() { return std::chrono::duration<double>(Clock::now().time_since_epoch()).count(); }
     // at: the time now; backlog: seconds of signal that still wait behind these samples. A receiver that starts up is behind, and without this the first looks
     // took the samples of the channel before
     void push(const cf32* x, size_t n, double r, double at, double backlog) {
         std::lock_guard<std::mutex> lk(mu);
+        last = at;
         const double first = clock.add(at - backlog, n, r);
         if (!want || buf.size() >= want) return;
         rate = r;
@@ -91,19 +93,20 @@ struct Capture {
         buf.insert(buf.end(), x + skip, x + skip + std::min(n - skip, want - buf.size()));
         if (buf.size() >= want) cv.notify_all();
     }
-    // false: cancelled, or no samples for 5 s
-    bool take(double settle, double sec, double r, std::vector<cf32>& out, const std::atomic<bool>& cancel) {
+    double quiet() { std::lock_guard<std::mutex> lk(mu); return now() - last; }   // seconds since samples came
+    // The radio was away: the samples it sends from now on have nothing to do with the count so far
+    void restart() { std::lock_guard<std::mutex> lk(mu); clock = ArrivalClock(); last = now(); }
+    // false: cancelled, or no samples for `patience` seconds
+    bool take(double settle, double sec, double r, std::vector<cf32>& out, const std::atomic<bool>& cancel, double patience = 5.0) {
         std::unique_lock<std::mutex> lk(mu);
         buf.clear();
         from = now() + settle;
         want = (size_t)(sec * r);
         buf.reserve(want);
-        size_t had = 0;
-        double t = now();
+        const double t = now();
         while (buf.size() < want && !cancel) {
             cv.wait_for(lk, std::chrono::milliseconds(50));
-            if (buf.size() != had) { had = buf.size(); t = now(); }
-            else if (now() - t > 5.0 + settle) break;
+            if (now() - std::max(t, last) > patience) break;
         }
         const bool ok = buf.size() >= want;
         want = 0;
@@ -144,9 +147,7 @@ ChannelLook lookAt(const std::vector<cf32>& x, double rate, int std, double chBw
     const LookMode m = std == 6 ? LookMode::Isdbt : std == 5 ? LookMode::Atsc3 : std == 9 ? LookMode::Dtmb : LookMode::Dvb;
     k.tv = autodet::lookTv(x.data(), x.size(), rate, m, chBw, {chBw});
     if (std == 0 && anyWidth && !k.tv.named() && (k.occupancyDb >= 1 || k.shape.valid)) {   // a signal of another width on this raster
-        std::vector<double> w;
-        for (double b : {8.0, 7.0, 6.0, 5.0, 1.7}) if (std::fabs(b - chBw) > 0.05) w.push_back(b);
-        const autodet::TvLook o = autodet::lookTv(x.data(), x.size(), rate, m, std::max(8.0, chBw), w);
+        const autodet::TvLook o = autodet::lookTv(x.data(), x.size(), rate, m, std::max(8.0, chBw), scanOtherWidths(chBw, rate));
         if (o.z > k.tv.z) k.tv = o;
     }
     return k;
@@ -283,7 +284,17 @@ void Scanner::run() {
         }
         return false;
     };
+    // the channels that were read but not finished (their names were still coming) go into the results as they are
+    auto keepRead = [&] {
+        std::vector<std::pair<size_t, ScanResult>> v;
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            for (size_t i = 0; i < rows_.size(); i++) if (rows_[i].state != ScanState::Final && rows_[i].result.t2) v.push_back({i, rows_[i].result});
+        }
+        for (const auto& [i, r] : v) publish(i, ScanState::Final, r);
+    };
     auto openFailed = [&]() {
+        keepRead();
         std::string why;   // the engine logged what the radio driver said
         size_t total = 0;
         for (const auto& l : e.logSnapshot(total)) { const size_t p = l.find("source start failed: "); if (p != std::string::npos) why = l.substr(p + 21); }
@@ -323,6 +334,7 @@ void Scanner::run() {
     };
     std::vector<Channel> ch(freqs.size());
     for (size_t i = 0; i < freqs.size(); i++) { ch[i].r.freqMHz = freqs[i]; ch[i].r.bwMhz = chBw; ch[i].widthMhz = chBw; }
+    if (stdMode == 3) for (Channel& c : ch) c.r.standard.clear();   // power is all a look knows of ATSC, and a carrier has it too: the receiver gives the name
     const bool anyWidth = cfg_.autoBandwidth && stdMode == 0;
 
     // ---- a sweep of looks over some channels. The receivers run on, but nothing is reset and nothing waits for them.
@@ -331,7 +343,10 @@ void Scanner::run() {
     struct TapOff { Engine& e; ~TapOff() { e.setIqTap(nullptr); } } tapOff{e};
     // how long the radio still sends the old channel: its synthesizer, and the block that was on its way (HackRF: 256 KiB)
     const fastscan::SweepCaps caps = fastscan::sweepCapsForBoard(dev_.kind == DeviceInfo::HackRF ? "hackrf" : dev_.board.empty() ? dev_.name : dev_.board, dev_.maxRateHz);
-    const double settle = caps.settleSec + caps.hopLatencySec + (dev_.kind == DeviceInfo::HackRF ? 131072 / e.radioRate() : 0.004);
+    const double usbSettle = caps.settleSec + caps.hopLatencySec + (dev_.kind == DeviceInfo::HackRF ? 131072 / e.radioRate() : 0.004);
+    // a link that delays every sample by the same time cannot be seen in the samples: networks and radios without a row in the table get a time that covers it
+    const bool slowLink = dev_.isRadio() && (dev_.isNetwork() || dev_.soapyArgs.find("remote") != std::string::npos || caps.id == "generic");
+    const double settle = scanSettleSec(usbSettle, slowLink);
     auto refusal = [&] {
         std::string why;
         size_t total = 0;
@@ -342,6 +357,41 @@ void Scanner::run() {
         tune.centerHz = freqs[i] * 1e6;
         tune.bandwidthMhz = width;
         if (cfg_.testTune) cfg_.testTune(freqs[i], tune);
+    };
+    // Refused: the radio works, but does not take this frequency. Lost: it is away. A refusal alone does not tell which (a HackRF that was unplugged refuses,
+    // the native radios take everything), only samples taken after it do.
+    enum class Tuned { Yes, Refused, Lost };
+    auto tuneRadio = [&](bool reset) {
+        std::vector<cf32> x;
+        for (int n = 0; n < 2; n++) {
+            // the receivers must not start on what a slow link still carries of the channel before
+            if (reset && slowLink && e.retune(tune) && !cap.take(settle, 0.002, e.radioRate(), x, cancel_)) return Tuned::Lost;
+            const uint64_t rc = e.resetCount();
+            if (reset ? e.retuneReset(tune) : e.retune(tune)) {
+                for (int w = 0; reset && w < 100 && e.resetCount() == rc && !cancel_; w++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                return Tuned::Yes;
+            }
+            if (n == 0 && (e.radioLost() || !cap.take(0.1, 0.01, e.radioRate(), x, cancel_, 1.0))) return Tuned::Lost;   // samples still come: asked once more
+        }
+        return Tuned::Refused;
+    };
+    // The radio went silent on channel i, for the again-th time. The engine opens a HackRF again when it is back, and the native radios do that themselves;
+    // one that stays away, and every other radio, is closed and opened here. False: the scan ends (cancelled, or openFailed() has reported it).
+    auto recover = [&](size_t i, int again) {
+        if (cancel_) return false;
+        e.log("scan: " + radioName + " stopped sending samples: opening it again");
+        setPhase("the radio sends nothing: opening it again", 0, freqs[i]);
+        bool back = false;
+        if (again < 2) {
+            std::vector<cf32> x;
+            cap.restart();
+            back = cap.take(0, 0.02, e.radioRate(), x, cancel_, dev_.kind == DeviceInfo::HackRF || dev_.kind == DeviceInfo::Native ? 10.0 : 3.0);
+            for (int w = 0; w < 100 && back && e.radioLost() && !cancel_; w++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            if (!back && !cancel_) { e.stop(); back = openRadio(tune); cap.restart(); }
+        }
+        if (cancel_) return false;
+        if (!back) { silent = true; openFailed(); }
+        return back;
     };
     // false: the scan ends here (cancelled, or a silent radio, which openFailed() has reported)
     auto sweep = [&](const std::vector<size_t>& list, const char* phase, double from, double to) {
@@ -367,36 +417,37 @@ void Scanner::run() {
             if (k.tv.z > c.ev.z) { c.ev.z = k.tv.z; c.tv = k.tv; }
             c.ev.named |= k.tv.named();
             if (c.tv.named() && anyWidth) c.widthMhz = c.tv.chanMhz;
-            if (stdMode == 3 && occupied) c.ev.named = true;   // ATSC 1.0 is found by its power, and its visit has the full time at once
+            if (stdMode == 3 && occupied) c.ev.named = true;   // ATSC 1.0 is found by its power, and its visit has the full time at once; the list shows a plain signal until then
             c.r.levelDbfs = std::max(c.r.levelDbfs, k.levelDbfs);
             c.r.occupancyDb = c.ev.occupancyDb;
             c.r.occupied = c.ev.occupied || c.ev.named;
             c.r.bwMhz = c.widthMhz;
-            if (c.ev.named) c.r.standard = stdMode == 0 ? autodet::tvStdName(c.tv.std) : stdMode == 3 ? "ATSC" : stdMode == 6 ? "ISDB-T" : stdMode == 5 ? "ATSC 3.0" : "DTMB";
+            if (c.ev.named && stdMode != 3) c.r.standard = stdMode == 0 ? autodet::tvStdName(c.tv.std) : stdMode == 6 ? "ISDB-T" : stdMode == 5 ? "ATSC 3.0" : "DTMB";
             if (getenv("DECT2_SCANDEBUG")) fprintf(stderr, "[scan] %.1f look %d level %.1f occ %.1f floor %.1f shape %.1f z %.1f std %d %dK\n", freqs[i], c.ev.looks, k.levelDbfs, occ, k.floorDb, k.shape.valid ? k.shape.bwMhz : 0, k.tv.z, k.tv.std, k.tv.fftK);
-            publish(i, c.ev.named ? ScanState::Named : c.ev.occupied ? ScanState::Signal : ScanState::Unseen, c.r);
+            publish(i, c.ev.named && stdMode != 3 ? ScanState::Named : c.ev.occupied ? ScanState::Signal : ScanState::Unseen, c.r);
         };
         auto collect = [&](size_t keep) { while (jobs.size() > keep) { judge(jobs.front().i, jobs.front().look.get()); jobs.pop_front(); } };
         for (size_t n = 0; n < list.size() && !cancel_; n++) {
             const size_t i = list[n];
             while (power::pauseWhenHidden() && !cancel_) std::this_thread::sleep_for(std::chrono::milliseconds(250));
-            setPhase(phase, from + (to - from) * (double)n / (double)list.size(), freqs[i]);
             tuneTo(i, chBw);
-            if (!e.retune(tune)) {   // the radio stayed where it was: a look would file the previous channel under this frequency
+            std::vector<cf32> x;
+            Tuned tuned = Tuned::Lost;
+            for (int again = 0; !cancel_; again++) {
+                setPhase(phase, from + (to - from) * (double)n / (double)list.size(), freqs[i]);
+                tuned = tuneRadio(false);
+                if (tuned == Tuned::Refused || (tuned == Tuned::Yes && cap.take(settle, scanLookSeconds(ch[i].ev), e.radioRate(), x, cancel_))) break;
+                if (cancel_) break;
+                collect(0);   // what the looks before have shown is listed, also when the scan ends here
+                if (!recover(i, again)) return false;
+            }
+            if (cancel_) break;
+            if (tuned == Tuned::Refused) {   // the radio stayed where it was: a look would file the previous channel under this frequency
                 ch[i].r.note = refusal();
                 ch[i].finished = true;
                 publish(i, ScanState::Final, ch[i].r);
                 continue;
             }
-            std::vector<cf32> x;
-            for (int again = 0; !cap.take(settle, scanLookSeconds(ch[i].ev), e.radioRate(), x, cancel_); again++) {
-                if (cancel_) break;
-                e.log("scan: " + radioName + " stopped sending samples: opening it again");
-                setPhase("the radio sends nothing: opening it again", 0, freqs[i]);
-                e.stop();
-                if (again >= 2 || !openRadio(tune)) { if (!cancel_) { silent = true; openFailed(); return false; } break; }
-            }
-            if (cancel_) break;
             collect(x.size() > 0.1 * e.radioRate() ? 1 : workers - 1);   // a long look takes some 80 MB
             jobs.push_back({i, std::async(std::launch::async, [x = std::move(x), rate = e.radioRate(), stdMode, chBw, anyWidth] { return lookAt(x, rate, stdMode, chBw, anyWidth); })});
             while (!jobs.empty() && jobs.front().look.wait_for(std::chrono::seconds(0)) == std::future_status::ready) collect(jobs.size() - 1);
@@ -413,8 +464,8 @@ void Scanner::run() {
 
     // ---- a visit: the receiver starts on the channel, and reads it. patient: with all the time it can need, both DVB receivers in turn
     enum class Visit { Short, Patient, Guide };
-    // false: cancelled, or the radio went silent
-    auto visit = [&](size_t i, Visit how, double done) {
+    enum class Went { Done, Stopped, Lost };   // Stopped: cancelled. Lost: the radio went silent, and the channel wants another visit (the again-th)
+    auto visitOnce = [&](size_t i, Visit how, double done, int again) {
         Channel& c = ch[i];
         const double f = freqs[i];
         const bool patient = how == Visit::Patient;
@@ -427,9 +478,9 @@ void Scanner::run() {
         if (stdMode == 0) { if (!patient) dvb = c.tv.std == autodet::TvDvbt2 ? 1 : 2; useReceiver(patient ? 1 : dvb); if (patient) e.setStandard(0); }   // both in turn, DVB-T2 first
         tuneTo(i, c.widthMhz);
         if (stdMode == 0) scanSetWidth(e, c.widthMhz, [this] { return cancel_.load(); });
-        const uint64_t rc = e.resetCount();
-        if (!e.retuneReset(tune)) { r.note = refusal(); c.finished = true; publish(i, ScanState::Final, r); return true; }
-        for (int w = 0; w < 100 && e.resetCount() == rc && !cancel_; w++) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        const Tuned tuned = tuneRadio(true);
+        if (tuned == Tuned::Lost) return Went::Lost;
+        if (tuned == Tuned::Refused) { r.note = refusal(); c.finished = true; publish(i, ScanState::Final, r); return Went::Done; }
         // what the receivers reported before this channel is old: only newer reports count
         uint64_t a3base = 0;
         std::pair<uint64_t, int> rxLast{0, -1};   // each receiver numbers its reports by itself: a lower number can be a newer report
@@ -445,7 +496,7 @@ void Scanner::run() {
             char fb[32];
             snprintf(fb, sizeof fb, "%.1f", f);
             e.log(std::string("scan: ") + fb + " MHz, gain " + gr.text);
-            if (cancel_) return false;
+            if (cancel_) return Went::Stopped;
         }
 
         // ---- try to lock DVB-T2
@@ -461,9 +512,10 @@ void Scanner::run() {
             return true;
         };
         auto tl = Clock::now();
-        bool l1 = false, tlock = false, alock = false, ilock = false, a3lock = false, dlock = false;
+        bool l1 = false, tlock = false, alock = false, ilock = false, a3lock = false, dlock = false, fieldSync = false;
         const bool isShort = !patient && stdMode == 0;
         while (std::chrono::duration<double>(Clock::now() - tl).count() < cfg_.lockTimeoutSec && !cancel_) {
+            if (e.radioLost()) return Went::Lost;
             if (isShort) {
                 const double sec = std::chrono::duration<double>(Clock::now() - tl).count();
                 const ScanPatience pt = scanFirstPatience(true, dvb == 1);
@@ -496,6 +548,7 @@ void Scanner::run() {
                         if (std::chrono::duration<double>(Clock::now() - tl).count() > cfg_.lockTimeoutSec - 0.8) break;
                     }
                 } else if (t.standard == 2) {
+                    fieldSync |= t.atsc.fieldSync;
                     if (t.atsc.fieldSync && t.atsc.eqTrained) { alock = true; if (t.atsc.tsOk) break; }
                 } else if (t.standard == 1) {
                     if (t.dvbt.tpsOk) { tlock = true; if (t.dvbt.fecSync && t.dataValid) break; if (std::chrono::duration<double>(Clock::now() - tl).count() > cfg_.lockTimeoutSec - 0.8) break; }
@@ -504,16 +557,19 @@ void Scanner::run() {
             std::this_thread::sleep_for(std::chrono::milliseconds(25));
         }
         if (getenv("DECT2_SCANDEBUG")) fprintf(stderr, "[scan] %.1f visit %d: l1 %d tps %d data %d p1 %d after %.2f s, waiting %.2f s, skipped %.2f s\n", f, (int)how, l1, tlock, (int)t.dataValid, (int)t.p1Count, std::chrono::duration<double>(Clock::now() - tl).count(), e.backlogSec(), (double)e.droppedSamples() / e.radioRate());
-        if (cancel_) return false;
+        if (cancel_) return Went::Stopped;
+        // nothing found, but the radio has just gone silent (the engine says so after 2 s): that is no verdict on the channel
+        if (dev_.isRadio() && again < 2 && !l1 && !tlock && !alock && !ilock && !a3lock && !dlock && cap.quiet() > 0.5) return Went::Lost;
         // a short DVB visit without data: the patient one decides
-        if (isShort && !(tlock ? t.dvbt.fecSync && t.dataValid : l1 && t.l1postOk && t.dataValid)) { publish(i, ScanState::Doubtful, r); return true; }
+        if (isShort && !(tlock ? t.dvbt.fecSync && t.dataValid : l1 && t.l1postOk && t.dataValid)) { publish(i, ScanState::Doubtful, r); return Went::Done; }
         if (!l1 && !tlock && !alock && !ilock && !a3lock && !dlock) {
-            if (how == Visit::Guide || c.r.t2) { publish(i, ScanState::Final, c.r); return true; }   // it was read before: that stays
+            if (how == Visit::Guide || c.r.t2) { publish(i, ScanState::Final, c.r); return Went::Done; }   // it was read before: that stays
             r.note = cfg_.atsc3 ? "signal present, no ATSC 3.0" : cfg_.dtmb ? (t.dtmb.header >= 0 ? "DTMB frames found, system information not decodable (weak?)" : "signal present, no DTMB") : cfg_.isdbt ? "signal present, no ISDB-T" : cfg_.atsc ? "signal present, no ATSC" : t.p1Count > 0 ? "T2 preamble found, L1 not decodable (weak?)" : "signal present, no DVB-T2";
             // the standard is there but too weak to decode (a T2 preamble, DTMB frame headers): still listed, unlike a signal of another kind
             r.seen = cfg_.dtmb ? t.dtmb.header >= 0 : !cfg_.atsc3 && !cfg_.isdbt && !cfg_.atsc && t.p1Count > 0 && t.p1.valid &&
                      t.p1Count < 100 * std::chrono::duration<double>(Clock::now() - tl).count();   // a bare carrier gives hundreds of them a second, frames do not
             if (cfg_.dtmb) r.standard = "DTMB";
+            if (fieldSync) r.standard = "ATSC";
             if (t.p1Count > 0 && t.p1.valid) {
                 const FftMode* fm = fftModeFromS2(t.p1.s2field1);
                 r.mode = std::string(s1Name(t.p1.s1)) + " " + (fm ? fm->name : "?");
@@ -521,7 +577,7 @@ void Scanner::run() {
             c.finished = true;
             c.r = r;
             publish(i, ScanState::Final, r);
-            return true;
+            return Went::Done;
         }
         r.t2 = true;
         r.seen = true;
@@ -610,7 +666,7 @@ void Scanner::run() {
         }
         publish(i, ScanState::Decoding, r);
         // ---- service list
-        bool namesLater = false;
+        bool namesLater = false, lost = false;   // lost: the radio went silent while the list was read
         if (cfg_.identifyServices && a3lock) {
             // ATSC 3.0: the services are in the SLT (the receiver plays nothing here, so there is no transport stream to read them from),
             // and the guide service sends the programmes. The guide is whole when every fragment its delivery descriptor lists has arrived.
@@ -622,6 +678,7 @@ void Scanner::run() {
             double lastNew = -1, sltAt = -1;
             while (since() < cfg_.guideTimeoutSec && !cancel_) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                if ((lost = e.radioLost())) break;
                 if (!e.atsc3Telemetry(a)) continue;
                 if (!a.services.empty() && sltAt < 0) sltAt = since();
                 if (a.guideFragments != frags) { frags = a.guideFragments; lastNew = since(); }
@@ -663,15 +720,17 @@ void Scanner::run() {
                 st.tables = ts.tables;
                 st.sinceStart = std::chrono::duration<double>(Clock::now() - ts0).count();
                 st.services = (int)ts.services.size();
+                st.wantNetwork = stdMode != 3;
+                st.network = !ts.networkName.empty();
                 for (auto& sv : ts.services) if (!sv.name.empty()) st.named++;
                 if (st.named > 0 && firstNames < 0) firstNames = st.sinceStart;
                 if (firstNames >= 0) st.sinceNames = st.sinceStart - firstNames;
                 const ScanLeave lv = scanTablesDone(st, cfg_.serviceTimeoutSec, patient);
                 namesLater = lv == ScanLeave::NamesLater;
-                if (lv != ScanLeave::Stay || cancel_) break;
+                if (lv != ScanLeave::Stay || cancel_ || (lost = e.radioLost())) break;
                 std::this_thread::sleep_for(std::chrono::milliseconds(30));
             }
-            if (c.r.t2 && ts.services.size() < c.r.services.size()) { publish(i, ScanState::Final, c.r); return !cancel_; }   // the visit before read more
+            if (c.r.t2 && ts.services.size() < c.r.services.size()) { publish(i, ScanState::Final, c.r); return lost ? Went::Lost : cancel_ ? Went::Stopped : Went::Done; }   // the visit before read more
             r.services.clear();
             r.networkName = ts.networkName;
             for (auto& sv : ts.services) r.services.push_back((sv.name.empty() ? "service " + std::to_string(sv.id) : sv.name) + " [" + sv.typeName() + "]");
@@ -688,9 +747,18 @@ void Scanner::run() {
         r.unsupported = t.unsupported;
         r.note = r.unsupported.empty() ? r.standard : r.standard + ", partly unsupported: " + r.unsupported[0];
         c.r = r;
+        namesLater |= lost;
         c.finished = !namesLater;
         publish(i, namesLater && !cancel_ ? ScanState::NamesPending : ScanState::Final, r);
-        return !cancel_;
+        return lost ? Went::Lost : cancel_ ? Went::Stopped : Went::Done;
+    };
+    // false: the scan ends here, as in sweep()
+    auto visit = [&](size_t i, Visit how, double done) {
+        for (int again = 0;; again++) {
+            const Went w = visitOnce(i, how, done, again);
+            if (w != Went::Lost) return w == Went::Done;
+            if (!recover(i, again)) return false;
+        }
     };
 
     // ---- the scan. Every channel is looked at once; those with a name are read, the strongest first
@@ -712,12 +780,9 @@ void Scanner::run() {
     if (ok) for (size_t i = 0; i < ch.size(); i++) if (step(i) == ScanStep::Done && !ch[i].finished) { ch[i].finished = true; ch[i].r.note = "empty"; publish(i, ScanState::Final, ch[i].r); }
     ok = ok && visits(ScanStep::Patient, Visit::Patient, 0.7, 0.95);
     for (size_t i = 0; i < ch.size() && ok; i++) if (ch[i].guide) ok = visit(i, Visit::Guide, 0.95);
-    {   // stopped: what was read so far stays
-        std::unique_lock<std::mutex> lk(mu_);
-        if (!prog_.running) return;   // the radio went silent, and openFailed() has said so
-        for (size_t i = 0; i < rows_.size(); i++) if (rows_[i].state != ScanState::Final && rows_[i].result.t2) { const ScanResult r = rows_[i].result; lk.unlock(); publish(i, ScanState::Final, r); lk.lock(); }
-        if (!cancel_) prog_.index = prog_.total;
-    }
+    { std::lock_guard<std::mutex> lk(mu_); if (!prog_.running) return; }   // the radio went silent, and openFailed() has said so
+    keepRead();   // stopped: what was read so far stays
+    if (!cancel_) { std::lock_guard<std::mutex> lk(mu_); prog_.index = prog_.total; }
     e.setIqTap(nullptr);
     e.stop();
     std::lock_guard<std::mutex> lk(mu_);

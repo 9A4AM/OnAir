@@ -3,6 +3,7 @@
 
 // The decisions of the channel scanner as pure functions (scanner.cpp runs them, tests/engine/test_scan_steps.cpp pins them).
 #pragma once
+#include "dect2/engine/mode_tuning.h"
 #include "dect2/tv/table_watch.h"
 #include <algorithm>
 #include <chrono>
@@ -26,6 +27,7 @@ public:
         for (size_t b = 0; b < n; b++) {
             const double f = ((double)b / n - 0.5) * fsMhz, a = std::fabs(f);
             const int side = f > 0;
+            if (a < kDcMhz) continue;
             if (a < half_ * 0.9) { in_ += std::pow(10.0, dbfs[b] / 10.0); nIn_++; }
             else if (a > half_ * 1.12 && a < fsMhz * 0.5 * 0.94) beside_[side].push_back(dbfs[b]);
             else if (a > half_ * 0.99 && a < half_ * 1.01) gap_[side].push_back(dbfs[b]);
@@ -43,6 +45,8 @@ public:
         return nIn_ && std::isfinite(fl) ? levelDbfs() - fl : 0.0;
     }
 private:
+    // The radio's DC spike and the noise around it: one bin of it filled an empty channel. Every television signal is flat here, so nothing of it is lost
+    static constexpr double kDcMhz = 0.05;
     static double median(std::vector<float> v) {
         if (v.size() < 8) return std::numeric_limits<double>::infinity();
         std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
@@ -79,6 +83,21 @@ bool scanSetWidth(E& e, double mhz, Cancelled cancelled) {
 }
 
 // ---- the looks of the first sweeps
+
+// The other DVB channel widths a look tries on a raster of chBwMhz: only those whose receiver works at the radio's rate
+inline std::vector<double> scanOtherWidths(double chBwMhz, double rateHz) {
+    std::vector<double> w;
+    for (double b : {8.0, 7.0, 6.0, 5.0, 1.7}) {
+        if (std::fabs(b - chBwMhz) <= 0.05) continue;
+        if (minSampleRateFor(0, b) > rateHz + 1) continue;
+        w.push_back(b);
+    }
+    return w;
+}
+
+// How long after a retune the samples may still be of the channel before. usbSec: the radio's synthesizer and its USB blocks. A network radio (rtl_tcp,
+// SpyServer, SoapyRemote) adds the delay of its link and of its server's buffers to that, and an unknown one may buffer as much.
+inline double scanSettleSec(double usbSec, bool slowLink) { return slowLink ? usbSec + 0.3 : usbSec; }
 
 // Which samples were taken after a moment? The engine reads its ring in bursts, so the samples of one call were taken at different times.
 // Sample i of the stream came at offset + i / rate; the offset is the smallest one seen lately (a burst that waited in the ring reads late,
@@ -129,17 +148,24 @@ inline double scanLookSeconds(const ScanEvidence& v) { return v.looks < 2 ? (v.z
 struct ScanTableState {
     TsTables tables;
     int services = 0, named = 0;
+    bool wantNetwork = false;        // the standard sends the network's name (a NIT; ATSC has none)
     bool network = false;            // the network's name is there
     double sinceStart = 0;           // seconds since the lock
     double sinceNames = -1;          // seconds since the first name, -1 none yet
 };
 enum class ScanLeave { Stay, Complete, NamesLater, GiveUp };
 
+// How long a multiplex whose services have names is still read for the name of its network. The NIT may come only every 10 s, and waiting that
+// long at every multiplex without one would double the scan: 3 s is what the scanner has always given it.
+constexpr double kScanNetworkSec = 3.0;
+
 // The list is complete when every section of its tables came: a service without a name, or a stream without a network table, used to cost
-// three seconds more. patient: the second visit waits for names up to the limit; the first one leaves a clean stream without a name table.
+// three seconds more. Only named services without the
+// name of their network are waited for, up to kScanNetworkSec. patient: the second visit waits for names up to the limit; the first one leaves a clean stream without a name table.
 inline ScanLeave scanTablesDone(const ScanTableState& s, double limit, bool patient) {
-    if (s.services > 0 && s.tables.complete()) return ScanLeave::Complete;
-    if (s.tables.pat && s.tables.names && s.sinceNames > 3.0) return ScanLeave::Complete;   // a programme is listed whose PMT never comes
+    const bool awaitNetwork = s.wantNetwork && !s.network && s.named > 0 && s.sinceNames <= kScanNetworkSec && s.sinceStart <= limit;
+    if (s.services > 0 && s.tables.complete()) return awaitNetwork ? ScanLeave::Stay : ScanLeave::Complete;
+    if (s.tables.pat && s.tables.names && s.sinceNames > kScanNetworkSec) return ScanLeave::Complete;   // a programme is listed whose PMT never comes
     if (s.sinceStart > limit) return ScanLeave::GiveUp;
     if (!patient && s.tables.pat && s.tables.pmt && !s.tables.names && s.tables.cleanSeconds > 2.6) return ScanLeave::NamesLater;
     return ScanLeave::Stay;

@@ -94,9 +94,72 @@ static void width() {
     CHECK(same < 0.3 && e.calls == 1, "the width the engine has already is waited for");
 }
 
+// A zero-IF radio's DC spike, 30 dB over all the noise of the capture: an empty channel stays empty, and a weak one is as visible as without it
+static void dcSpike() {
+    std::mt19937 rng(59);
+    const double inf = std::numeric_limits<double>::infinity();
+    const Kind k = {"DVB-T", 8, 7.61, 10};
+    auto withSpike = [&](double snr) {
+        ScanOccupancy o(k.chBw);
+        std::exponential_distribution<double> e(1.0);
+        std::vector<float> d(4096);
+        for (int fr = 0; fr < 6; fr++) {
+            for (int b = 0; b < 4096; b++) {
+                double p = std::fabs((b / 4096.0 - 0.5) * k.fs) < k.occupied / 2 ? 1 + std::pow(10.0, snr / 10) : 1;
+                p *= e(rng);
+                if (std::abs(b - 2048) <= 1) p += 4096 * 1000 * (b == 2048 ? 2 / 3.0 : 1 / 6.0);   // the window spreads it over three bins
+                d[(size_t)b] = (float)(-90 + 10 * std::log10(p + 1e-9));
+            }
+            o.add(d, k.fs);
+        }
+        return o.occupancyDb(inf);
+    };
+    const double empty = withSpike(-100), weak = withSpike(5);
+    printf("  DC spike: empty %.1f dB, a 5 dB station %.1f dB\n", empty, weak);
+    CHECK(empty < 3.5, "the DC spike makes an empty channel read occupied");
+    CHECK(weak >= 5 && weak < 9, "a weak station beside a DC spike reads %.1f dB", weak);
+}
+
+static void settle() {
+    CHECK(scanSettleSec(0.023, false) == 0.023, "a USB radio waits longer than its table says");
+    CHECK(scanSettleSec(0.039, true) >= 0.25, "a network radio's looks can show the channel before");
+}
+
+// A multiplex with a complete list: the name of its network is waited for, but not for long, and not when it cannot come
+static void leaving() {
+    ScanTableState s;
+    s.tables.pat = s.tables.pmt = s.tables.names = true;
+    s.services = s.named = 4;
+    s.wantNetwork = true;
+    s.sinceStart = 1.0; s.sinceNames = 0.1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Stay && scanTablesDone(s, 9, true) == ScanLeave::Stay, "a multiplex is left before the name of its network came");
+    s.network = true;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "a multiplex with everything read is not left at once");
+    s.network = false; s.sinceStart = 4.2; s.sinceNames = 3.1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "the wait for the network's name has no end");
+    s.sinceStart = 9.1; s.sinceNames = 1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "the wait for the network's name goes over the limit of the visit");
+    s.sinceStart = 1; s.sinceNames = 0.1; s.wantNetwork = false;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "ATSC has no network name to wait for");
+    s.wantNetwork = true; s.named = 0; s.sinceNames = -1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "services without names are waited for");
+}
+
+// The widths of a look: none that the radio's rate cannot hold (a receiver for 8 MHz needs 7.9 Msps, for 7 MHz 6.9)
+static void widths() {
+    using V = std::vector<double>;
+    CHECK((scanOtherWidths(8, 10e6) == V{7, 6, 5, 1.7}), "10 Msps holds every width");
+    CHECK((scanOtherWidths(7, 7.2e6) == V{6, 5, 1.7}), "7.2 Msps does not hold 8 MHz");
+    CHECK((scanOtherWidths(6, 6e6) == V{5, 1.7}), "6 Msps holds neither 8 nor 7 MHz");
+}
+
 int main() {
     neighbours();
+    dcSpike();
+    settle();
     width();
+    leaving();
+    widths();
     printf(fails ? "scan steps: FAILED\n" : "scan steps: ok\n");
     return fails ? 1 : 0;
 }
