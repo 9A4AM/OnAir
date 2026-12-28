@@ -125,11 +125,41 @@ static void settle() {
     CHECK(scanSettleSec(0.039, true) >= 0.25, "a network radio's looks can show the channel before");
 }
 
+// A multiplex with a complete list: the name of its network is waited for, but not for long, and not when it cannot come
+static void leaving() {
+    ScanTableState s;
+    s.tables.pat = s.tables.pmt = s.tables.names = true;
+    s.services = s.named = 4;
+    s.wantNetwork = true;
+    s.sinceStart = 1.0; s.sinceNames = 0.1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Stay && scanTablesDone(s, 9, true) == ScanLeave::Stay, "a multiplex is left before the name of its network came");
+    s.network = true;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "a multiplex with everything read is not left at once");
+    s.network = false; s.sinceStart = 4.2; s.sinceNames = 3.1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "the wait for the network's name has no end");
+    s.sinceStart = 9.1; s.sinceNames = 1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "the wait for the network's name goes over the limit of the visit");
+    s.sinceStart = 1; s.sinceNames = 0.1; s.wantNetwork = false;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "ATSC has no network name to wait for");
+    s.wantNetwork = true; s.named = 0; s.sinceNames = -1;
+    CHECK(scanTablesDone(s, 9, false) == ScanLeave::Complete, "services without names are waited for");
+}
+
+// The widths of a look: none that the radio's rate cannot hold (a receiver for 8 MHz needs 7.9 Msps, for 7 MHz 6.9)
+static void widths() {
+    using V = std::vector<double>;
+    CHECK((scanOtherWidths(8, 10e6) == V{7, 6, 5, 1.7}), "10 Msps holds every width");
+    CHECK((scanOtherWidths(7, 7.2e6) == V{6, 5, 1.7}), "7.2 Msps does not hold 8 MHz");
+    CHECK((scanOtherWidths(6, 6e6) == V{5, 1.7}), "6 Msps holds neither 8 nor 7 MHz");
+}
+
 int main() {
     neighbours();
     dcSpike();
     settle();
     width();
+    leaving();
+    widths();
     printf(fails ? "scan steps: FAILED\n" : "scan steps: ok\n");
     return fails ? 1 : 0;
 }

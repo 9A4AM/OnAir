@@ -7,7 +7,8 @@
 // The radio works like a HackRF: blocks of 131072 samples in real time, and a retune changes the samples from that moment on, so the block
 // that is under way still starts with the old channel.
 // Short bands follow, with what real radios do: they are unplugged (for good, or for a moment), their link delays every sample, they have a
-// DC spike; and a scan that is cancelled. An argument runs only the cases whose name starts with it.
+// DC spike; a network name that comes late; an ATSC scan with bare carriers; and a scan that is cancelled. An argument runs only the cases whose name starts with it.
+#include "dect2/atsc/atsc_gen.h"
 #include "dect2/dsp/exact_resampler.h"
 #include "dect2/dvbt/dvbt_gen.h"
 #include "dect2/engine/scanner.h"
@@ -48,8 +49,8 @@ static B section(int tid, int ext, const B& body) {
     for (int k = 24; k >= 0; k -= 8) s.push_back((uint8_t)(c >> k));
     return s;
 }
-// name "-": the name table never comes
-static std::function<void(uint8_t*)> stream(int id, const std::string& name, bool network, unsigned len) {
+// name "-": the name table never comes. namesOften: it comes as often as the PMT, long before the network table
+static std::function<void(uint8_t*)> stream(int id, const std::string& name, bool network, unsigned len, bool namesOften = false) {
     B d;
     if (!name.empty()) { d = {0x48, (uint8_t)(3 + name.size()), 1, 0, (uint8_t)name.size()}; d.insert(d.end(), name.begin(), name.end()); }
     B sdt = {0x00, 0x09, 0xFF, 0, (uint8_t)id, 0xFC, 0x80, (uint8_t)d.size()};
@@ -73,7 +74,7 @@ static std::function<void(uint8_t*)> stream(int id, const std::string& name, boo
         p[0] = 0x47; p[1] = 0x1F; p[2] = 0xFF; p[3] = 0x10;
         if (at >= 4 || k >= 16) return;
         const Slot& s = slot[at];
-        const B& x = k == 7 ? s.first : s.rest;
+        const B& x = k == 7 || (namesOften && at == 2) ? s.first : s.rest;
         p[1] = (uint8_t)(0x40 | s.pid >> 8); p[2] = (uint8_t)s.pid; p[3] = (uint8_t)(0x10 | k); p[4] = 0;
         std::copy(x.begin(), x.end(), p + 5);
     };
@@ -151,9 +152,9 @@ template <class G> static Wave looped(G&& next, size_t nativeLen) {
     }
     return edges(head, std::move(own));
 }
-static Wave terrestrial(int guard, bool qam64, int id, const std::string& name, bool network) {
+static Wave terrestrial(int guard, bool qam64, int id, const std::string& name, bool network, bool namesOften = false) {
     dvbt::Params p; p.mode = dvbt::k8K; p.guard = guard; p.mod = qam64 ? dvbt::k64Qam : 0; p.crHp = p.crLp = qam64 ? dvbt::kR23 : 0;
-    dvbt::Generator g(p, stream(id, name, network, qam64 ? 16128 : 4032));   // packets in four super-frames
+    dvbt::Generator g(p, stream(id, name, network, qam64 ? 16128 : 4032, namesOften));   // packets in four super-frames
     return looped([&](std::vector<cf32>& s) { g.nextSymbol(s); }, 4 * 272 * (size_t)(8192 + (8192 >> (5 - guard))));
 }
 static Wave second(bool k32, int mod, int id, const std::string& name) {
@@ -167,11 +168,20 @@ static Wave second(bool k32, int mod, int id, const std::string& name) {
     T2Generator g(p);
     return looped([&](std::vector<cf32>& s) { g.nextFrame(s); }, (size_t)frames * g.frameLength());
 }
-static Wave plain(double widthHz, bool carrier) {   // not television: a mobile network's flat signal, or one carrier
+static constexpr double kAtscRate = 8e6;   // the rate of an ATSC scan
+static Wave eightVsb(int id, const std::string& name) {
+    const int fields = 42;
+    const size_t n = (size_t)std::llround(fields * 313 * 832 / atsc::kSymbolRate * kAtscRate);
+    atsc::Generator g(stream(id, name, false, 312 * fields), atsc::ChannelConfig(), kAtscRate);
+    std::vector<cf32> x;
+    g.generate(2 * n, x);   // the second loop, as above
+    return wave(std::vector<cf32>(x.begin() + (long)n, x.begin() + (long)(2 * n)));
+}
+static Wave plain(double widthHz, bool carrier, double cycles = 0.031) {   // not television: a mobile network's flat signal, or one carrier
     std::mt19937 g(3);
     std::normal_distribution<float> d(0, 1);
     std::vector<cf32> x(2000000);
-    for (size_t i = 0; i < x.size(); i++) x[i] = carrier ? cf32(std::polar(1.0, 2 * M_PI * 0.031 * (double)i)) : cf32(d(g), d(g));
+    for (size_t i = 0; i < x.size(); i++) x[i] = carrier ? cf32(std::polar(1.0, 2 * M_PI * cycles * (double)i)) : cf32(d(g), d(g));
     return wave(carrier ? x : band(x.data(), x.size(), -widthHz / 2, widthHz / 2, 0));
 }
 
@@ -184,6 +194,7 @@ static std::vector<cf32> noiseTab;
 static struct Rig {
     double delay = 0;                   // seconds from the antenna to the program (a network link)
     float dc = 0;                       // the DC spike, against a full scale of 1
+    double rate = kRate;                // what the scan has to ask for
     bool native = false;                // as the native drivers: a retune while the radio is away is accepted, and the radio opens itself again
     std::atomic<bool> away{false};      // unplugged
 } rig;
@@ -195,7 +206,7 @@ public:
         if (rig.away) { err = "the simulated radio is not there"; return false; }
         std::lock_guard<std::mutex> lk(mu_);
         rate_ = s.sampleRate;
-        if (std::fabs(rate_ - kRate) > 1) { printf("FAIL: the scan asks for %.3f Msps\n", rate_ / 1e6); fails++; }
+        if (std::fabs(rate_ - rig.rate) > 1) { printf("FAIL: the scan asks for %.3f Msps\n", rate_ / 1e6); fails++; }
         moves_.assign(1, {-1e9, s.centerHz});
         t0_ = Clock::now();
         run_ = true;
@@ -213,11 +224,11 @@ public:
     double sampleRate() const override { return rate_; }
     bool realtimeHardware() const override { return true; }
 private:
-    template <class T> static void add(std::vector<cf32>& b, size_t from, size_t to, const std::vector<T>& w, double at, double amp, double cfo) {
+    template <class T> static void add(std::vector<cf32>& b, size_t from, size_t to, const std::vector<T>& w, double at, double amp, double cfo, double rate) {
         const size_t n = w.size() / 2;
         size_t p = ((size_t)at + from) % n;
-        cf32 ph(std::polar(amp / kScale<T>, 2 * M_PI * std::fmod(cfo / kRate * (at + (double)from), 1.0)));
-        const cf32 st(std::polar(1.0, 2 * M_PI * cfo / kRate));
+        cf32 ph(std::polar(amp / kScale<T>, 2 * M_PI * std::fmod(cfo / rate * (at + (double)from), 1.0)));
+        const cf32 st(std::polar(1.0, 2 * M_PI * cfo / rate));
         for (size_t i = from; i < to; i++) { b[i] += ph * cf32(w[2 * p], w[2 * p + 1]); ph *= st; if (++p == n) p = 0; }
     }
     void loop(IqRing& ring) {
@@ -227,21 +238,21 @@ private:
         std::mt19937 g(11);
         for (uint64_t k = 0; run_; k++) {
             const double start = (double)(k * N), end = start + (double)N;
-            std::this_thread::sleep_until(t0_ + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(end / kRate + rig.delay)));
+            std::this_thread::sleep_until(t0_ + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(end / rate_ + rig.delay)));
             std::vector<std::pair<double, double>> mv;
             { std::lock_guard<std::mutex> lk(mu_); mv = moves_; if (moves_.size() > 64) moves_.erase(moves_.begin(), moves_.end() - 32); }
             size_t o = g() % (noiseTab.size() - N);
             for (size_t i = 0; i < N; i++) b[i] = noiseTab[o + i] * (float)noiseRms + rig.dc;
             for (size_t m = 0; m < mv.size(); m++) {
-                const double a = mv[m].first * kRate - start, z = m + 1 < mv.size() ? mv[m + 1].first * kRate - start : 1e18;
+                const double a = mv[m].first * rate_ - start, z = m + 1 < mv.size() ? mv[m + 1].first * rate_ - start : 1e18;
                 const size_t from = (size_t)std::clamp(a, 0.0, (double)N), to = (size_t)std::clamp(z, 0.0, (double)N);
                 if (from >= to) continue;
                 for (const Station& s : stations) {
-                    const double off = s.mhz - mv[m].second / 1e6, amp = noiseRms * std::sqrt(std::pow(10, s.snrDb / 10) * 7.61e6 / kRate);
+                    const double off = s.mhz - mv[m].second / 1e6, amp = noiseRms * std::sqrt(std::pow(10, s.snrDb / 10) * 7.61e6 / rate_);
                     const double cfo = 1.5e-6 * s.mhz * 1e6;   // the radio's crystal
-                    if (std::fabs(off) < 0.01) add(b, from, to, s.w->own, start, amp, cfo);
-                    else if (std::fabs(off - 8) < 0.01) add(b, from, to, s.w->above, start, amp, cfo);
-                    else if (std::fabs(off + 8) < 0.01) add(b, from, to, s.w->below, start, amp, cfo);
+                    if (std::fabs(off) < 0.01) add(b, from, to, s.w->own, start, amp, cfo, rate_);
+                    else if (std::fabs(off - 8) < 0.01) add(b, from, to, s.w->above, start, amp, cfo, rate_);
+                    else if (std::fabs(off + 8) < 0.01) add(b, from, to, s.w->below, start, amp, cfo, rate_);
                 }
             }
             if (!rig.away) ring.write(b.data(), N);
@@ -337,6 +348,7 @@ static DeviceInfo device(bool native, bool network) {
     rig.native = native;
     rig.away = false;
     rig.delay = rig.dc = 0;
+    rig.rate = kRate;
     DeviceInfo d;
     d.kind = native ? DeviceInfo::Native : DeviceInfo::HackRF;
     d.name = network ? "simulated server (network)" : native ? "simulated Airspy" : "simulated HackRF";
@@ -349,8 +361,9 @@ static bool anyRow(const Scanner& s, ScanState st) {
     return false;
 }
 // tick is called every few milliseconds with the seconds since the start; false: the scan is stopped
-static Short shortScan(const char* name, const DeviceInfo& dev, int channels, const std::function<bool(const Scanner&, double)>& tick = nullptr) {
+static Short shortScan(const char* name, const DeviceInfo& dev, int channels, const std::function<bool(const Scanner&, double)>& tick = nullptr, bool atsc = false) {
     ScanConfig cfg; cfg.startMHz = 474; cfg.stopMHz = 474 + 8 * (channels - 1);
+    if (atsc) { cfg.atsc = true; cfg.bwMhz = cfg.stepMHz = 6; cfg.stopMHz = 474 + 6 * (channels - 1); }
     Short o;
     Scanner s;
     std::string err;
@@ -442,6 +455,38 @@ int main(int argc, char** argv) {
         rig.dc = 0.015f;   // 11 dB over all the noise of the capture
         stations = {{498, &bravo, 6, "DVB-T", "Bravo", ""}};
         complete("dc spike", shortScan("dc spike", dev, 5), 5);
+        stations = {{482, &alpha, 25, "DVB-T", "Alpha", ""}, {498, &bravo, 12, "DVB-T", "Bravo", ""}};
+    }
+    if (wanted("network")) {   // the names of the services come at once, the name of the network once in 1.2 s
+        const Wave late = terrestrial(0, false, 8, "Hotel", true, true);
+        stations = {{474, &late, 20, "DVB-T", "Hotel", ""}, {490, &late, 20, "DVB-T", "Hotel", ""}, {506, &late, 20, "DVB-T", "Hotel", ""}};
+        const Short o = shortScan("network name", device(false, false), 5);
+        complete("network name", o, 5);
+        for (const ScanResult& r : o.res) if (r.t2) CHECK(r.networkName == "Net", "network name: %.0f MHz has the network \"%s\"", r.freqMHz, r.networkName.c_str());
+        stations = {{482, &alpha, 25, "DVB-T", "Alpha", ""}, {498, &bravo, 12, "DVB-T", "Bravo", ""}};
+    }
+    if (wanted("atsc")) {   // a station, a carrier, and a carrier where an ATSC station has its pilot: only the station is ATSC, at any moment
+        const Wave vsb = eightVsb(9, "India"), cw = plain(0, true), pilot = plain(0, true, -2.690559e6 / kAtscRate);
+        stations = {{480, &vsb, 25, "ATSC", "India", ""}, {492, &cw, 25, nullptr, "", ""}, {504, &pilot, 25, nullptr, "", ""}};
+        const DeviceInfo dev = device(false, false);
+        rig.rate = kAtscRate;
+        std::set<double> called, listed;
+        const Short o = shortScan("atsc", dev, 7, [&](const Scanner& s, double) {
+            for (const ScanRow& w : s.rows()) {
+                if (w.state == ScanState::Named || w.result.standard == "ATSC") called.insert(w.result.freqMHz);
+                if (w.state == ScanState::Signal) listed.insert(w.result.freqMHz);
+            }
+            return true;
+        }, true);
+        CHECK(o.phase == "finished" && o.res.size() == 7, "atsc: \"%s\", %zu results", o.phase.c_str(), o.res.size());
+        const ScanResult* st = o.at(480);
+        CHECK(st && st->t2 && st->standard == "ATSC" && !st->services.empty() && st->services[0].rfind("India", 0) == 0, "atsc: the station is not found as it is");
+        for (double f : {492.0, 504.0}) {
+            const ScanResult* r = o.at(f);
+            CHECK(!called.count(f) && r && r->standard != "ATSC", "atsc: the carrier on %.0f MHz is called ATSC", f);
+            CHECK(listed.count(f) && r && !r->t2 && !r->seen && r->note.rfind("signal present", 0) == 0, "atsc: the carrier on %.0f MHz is not a plain signal", f);
+        }
+        rig.rate = kRate;
         stations = {{482, &alpha, 25, "DVB-T", "Alpha", ""}, {498, &bravo, 12, "DVB-T", "Bravo", ""}};
     }
     if (wanted("cancel")) {

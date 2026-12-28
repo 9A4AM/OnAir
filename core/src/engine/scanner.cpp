@@ -147,9 +147,7 @@ ChannelLook lookAt(const std::vector<cf32>& x, double rate, int std, double chBw
     const LookMode m = std == 6 ? LookMode::Isdbt : std == 5 ? LookMode::Atsc3 : std == 9 ? LookMode::Dtmb : LookMode::Dvb;
     k.tv = autodet::lookTv(x.data(), x.size(), rate, m, chBw, {chBw});
     if (std == 0 && anyWidth && !k.tv.named() && (k.occupancyDb >= 1 || k.shape.valid)) {   // a signal of another width on this raster
-        std::vector<double> w;
-        for (double b : {8.0, 7.0, 6.0, 5.0, 1.7}) if (std::fabs(b - chBw) > 0.05) w.push_back(b);
-        const autodet::TvLook o = autodet::lookTv(x.data(), x.size(), rate, m, std::max(8.0, chBw), w);
+        const autodet::TvLook o = autodet::lookTv(x.data(), x.size(), rate, m, std::max(8.0, chBw), scanOtherWidths(chBw, rate));
         if (o.z > k.tv.z) k.tv = o;
     }
     return k;
@@ -336,6 +334,7 @@ void Scanner::run() {
     };
     std::vector<Channel> ch(freqs.size());
     for (size_t i = 0; i < freqs.size(); i++) { ch[i].r.freqMHz = freqs[i]; ch[i].r.bwMhz = chBw; ch[i].widthMhz = chBw; }
+    if (stdMode == 3) for (Channel& c : ch) c.r.standard.clear();   // power is all a look knows of ATSC, and a carrier has it too: the receiver gives the name
     const bool anyWidth = cfg_.autoBandwidth && stdMode == 0;
 
     // ---- a sweep of looks over some channels. The receivers run on, but nothing is reset and nothing waits for them.
@@ -418,14 +417,14 @@ void Scanner::run() {
             if (k.tv.z > c.ev.z) { c.ev.z = k.tv.z; c.tv = k.tv; }
             c.ev.named |= k.tv.named();
             if (c.tv.named() && anyWidth) c.widthMhz = c.tv.chanMhz;
-            if (stdMode == 3 && occupied) c.ev.named = true;   // ATSC 1.0 is found by its power, and its visit has the full time at once
+            if (stdMode == 3 && occupied) c.ev.named = true;   // ATSC 1.0 is found by its power, and its visit has the full time at once; the list shows a plain signal until then
             c.r.levelDbfs = std::max(c.r.levelDbfs, k.levelDbfs);
             c.r.occupancyDb = c.ev.occupancyDb;
             c.r.occupied = c.ev.occupied || c.ev.named;
             c.r.bwMhz = c.widthMhz;
-            if (c.ev.named) c.r.standard = stdMode == 0 ? autodet::tvStdName(c.tv.std) : stdMode == 3 ? "ATSC" : stdMode == 6 ? "ISDB-T" : stdMode == 5 ? "ATSC 3.0" : "DTMB";
+            if (c.ev.named && stdMode != 3) c.r.standard = stdMode == 0 ? autodet::tvStdName(c.tv.std) : stdMode == 6 ? "ISDB-T" : stdMode == 5 ? "ATSC 3.0" : "DTMB";
             if (getenv("DECT2_SCANDEBUG")) fprintf(stderr, "[scan] %.1f look %d level %.1f occ %.1f floor %.1f shape %.1f z %.1f std %d %dK\n", freqs[i], c.ev.looks, k.levelDbfs, occ, k.floorDb, k.shape.valid ? k.shape.bwMhz : 0, k.tv.z, k.tv.std, k.tv.fftK);
-            publish(i, c.ev.named ? ScanState::Named : c.ev.occupied ? ScanState::Signal : ScanState::Unseen, c.r);
+            publish(i, c.ev.named && stdMode != 3 ? ScanState::Named : c.ev.occupied ? ScanState::Signal : ScanState::Unseen, c.r);
         };
         auto collect = [&](size_t keep) { while (jobs.size() > keep) { judge(jobs.front().i, jobs.front().look.get()); jobs.pop_front(); } };
         for (size_t n = 0; n < list.size() && !cancel_; n++) {
@@ -513,7 +512,7 @@ void Scanner::run() {
             return true;
         };
         auto tl = Clock::now();
-        bool l1 = false, tlock = false, alock = false, ilock = false, a3lock = false, dlock = false;
+        bool l1 = false, tlock = false, alock = false, ilock = false, a3lock = false, dlock = false, fieldSync = false;
         const bool isShort = !patient && stdMode == 0;
         while (std::chrono::duration<double>(Clock::now() - tl).count() < cfg_.lockTimeoutSec && !cancel_) {
             if (e.radioLost()) return Went::Lost;
@@ -549,6 +548,7 @@ void Scanner::run() {
                         if (std::chrono::duration<double>(Clock::now() - tl).count() > cfg_.lockTimeoutSec - 0.8) break;
                     }
                 } else if (t.standard == 2) {
+                    fieldSync |= t.atsc.fieldSync;
                     if (t.atsc.fieldSync && t.atsc.eqTrained) { alock = true; if (t.atsc.tsOk) break; }
                 } else if (t.standard == 1) {
                     if (t.dvbt.tpsOk) { tlock = true; if (t.dvbt.fecSync && t.dataValid) break; if (std::chrono::duration<double>(Clock::now() - tl).count() > cfg_.lockTimeoutSec - 0.8) break; }
@@ -569,6 +569,7 @@ void Scanner::run() {
             r.seen = cfg_.dtmb ? t.dtmb.header >= 0 : !cfg_.atsc3 && !cfg_.isdbt && !cfg_.atsc && t.p1Count > 0 && t.p1.valid &&
                      t.p1Count < 100 * std::chrono::duration<double>(Clock::now() - tl).count();   // a bare carrier gives hundreds of them a second, frames do not
             if (cfg_.dtmb) r.standard = "DTMB";
+            if (fieldSync) r.standard = "ATSC";
             if (t.p1Count > 0 && t.p1.valid) {
                 const FftMode* fm = fftModeFromS2(t.p1.s2field1);
                 r.mode = std::string(s1Name(t.p1.s1)) + " " + (fm ? fm->name : "?");
@@ -719,6 +720,8 @@ void Scanner::run() {
                 st.tables = ts.tables;
                 st.sinceStart = std::chrono::duration<double>(Clock::now() - ts0).count();
                 st.services = (int)ts.services.size();
+                st.wantNetwork = stdMode != 3;
+                st.network = !ts.networkName.empty();
                 for (auto& sv : ts.services) if (!sv.name.empty()) st.named++;
                 if (st.named > 0 && firstNames < 0) firstNames = st.sinceStart;
                 if (firstNames >= 0) st.sinceNames = st.sinceStart - firstNames;
