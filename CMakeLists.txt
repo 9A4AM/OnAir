@@ -4868,8 +4868,10 @@ if(DECT2_BUILD_TESTS)
   # run 46026040650; hfdl_speed: 0.33/0.48/0.68 x real time alone, 1.36 at 16 Msps beside other tests, run 46178054008): the timing
   # tier, two at a time, a failure tried once more. specan_stepped and spectran play a radio in real time: beside three other tests on
   # Windows a retune took 184-195 ms and the sweeps ran out of time (run 51187658973), alone all pass. specx_idmatrix_quick and adsb_rx time
-  # their work by the clock: 408-502 ms and 2.9x real time beside three tests (runs 52396680540, 52410510593), 202 ms and 3.8x beside fewer
-  foreach(_t sonde_all_rf hfdl_speed specan_stepped spectran specx_idmatrix_quick adsb_rx)
+  # their work by the clock: 408-502 ms and 2.9x real time beside three tests (runs 52396680540, 52410510593), 202 ms and 3.8x beside fewer.
+  # webapp: beside three heavy tests on Windows ordinary threads wake up to 1.3 s late, those of the sample path 2 ms (run 52424659224), and a
+  # status request ran past its 4 s (run 52410510593); beside lighter ones all 410 modes answer
+  foreach(_t sonde_all_rf hfdl_speed specan_stepped spectran specx_idmatrix_quick adsb_rx webapp)
     if(TEST ${_t})
       set_property(TEST ${_t} APPEND PROPERTY LABELS timing)
     endif()
