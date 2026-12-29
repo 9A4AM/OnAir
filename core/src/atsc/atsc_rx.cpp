@@ -687,6 +687,17 @@ struct Core {
         keep.seq = t.seq;
         t = keep;
         t.valid = true;
+        {   // the reports start again too; their numbers go on
+            std::scoped_lock lk(mu, dmu, om);
+            epoch++;
+            const uint64_t seq = decOut.seq;
+            decOut = DecOut();
+            decOut.seq = seq;
+            t.seq = pub.seq;
+            pub = t;
+            outQ.clear();
+        }
+        ocv.notify_all();
     }
 
     // ---------------------------------------------------------------- stage A + B
@@ -1168,7 +1179,7 @@ struct Core {
     // does the resampler, the pilot loop and the symbol clock. Fields are processed strictly in order (the de-interleaver needs that).
     // afterGap: fields before this one were dropped (or the lock was lost and found again): the decoder restarts at it, the equaliser starts
     // from the taps it had. behind: the worker had at least two more fields waiting when it took this one (it then sheds optional work).
-    struct Job { int64_t f0 = 0; int parity = 1; int64_t base = 0; std::vector<float> s; bool afterGap = false, behind = false; };
+    struct Job { int64_t f0 = 0; int parity = 1; int64_t base = 0; std::vector<float> s; bool afterGap = false, behind = false; uint64_t epoch = 0; };
     struct DecOut {
         uint64_t fields = 0, segments = 0, rsClean = 0, rsCorrected = 0, rsFailed = 0;
         double snr = 0, dataSnr = 0, segErr = 0;
@@ -1186,6 +1197,10 @@ struct Core {
     std::atomic<bool> blocking{false};   // wait for the worker instead of dropping fields (files, tests)
     std::condition_variable jspace;
     DecOut decOut;
+    // Counts the resets. The worker may still be at a field of the channel before when reset() comes: what it finds must not be reported or delivered as
+    // the new channel's (the scan took the old field sync, under a new number, for that of a bare carrier). Changed under dmu and om
+    std::atomic<uint64_t> epoch{0};
+    uint64_t jobEpoch = 0;   // of the field the worker is at (worker-owned)
     std::mutex dmu;
     ~Core() { stopWorker(); }
     // The decoded packets leave on their own thread: the packet callback (demultiplexer, player, recorder) may take its time or wait on a lock
@@ -1228,11 +1243,12 @@ struct Core {
     }
     void deliver(const uint8_t* pk, size_t n, double secs) {
         static const bool syncCb = getenv("ATSC_SYNCCB") != nullptr;
-        if (syncCb) { cb(pk, n, secs); return; }
+        if (syncCb) { if (jobEpoch == epoch) cb(pk, n, secs); return; }
         {
             std::unique_lock<std::mutex> lk(om);
             // a file or a test (blocking): wait for the consumer; a radio: about ten seconds may wait, then the oldest go
             if (blocking) ocv.wait(lk, [&] { return outQ.size() < 64 || stopO; });
+            if (jobEpoch != epoch) return;
             while (outQ.size() >= 400) { packetsDropped += outQ.front().n; outQ.pop_front(); }
             OutBlk b; b.pk.assign(pk, pk + n * kTsBytes); b.n = n; b.secs = secs;
             outQ.push_back(std::move(b));
@@ -1288,6 +1304,7 @@ struct Core {
         Job j;
         j.f0 = startSeg * kSegSyms;
         j.parity = fieldParity;
+        j.epoch = epoch;
         // far enough back for the field sync of an earlier path, and for the post-echo canceller's recursion to settle before the field starts
         // (three or more echo delays; the buffer keeps two segments, 1664 symbols, before the field)
         j.base = j.f0 - 1600;
@@ -1814,10 +1831,11 @@ struct Core {
         eqSnrNow = snr;
         segErr += 0.3 * ((double)bestSt.rsFailed / std::max(1, bestSt.segments) - segErr);
         if (levelTap) levelTap(best);
-        if (bestNp > 0 && cb) { mh.feed(bestOut.data(), (size_t)bestNp); deliver(bestOut.data(), (size_t)bestNp, (double)bestNp * 0.0000774); tsFlow = 6; }
+        if (bestNp > 0 && cb) { mh.feed(bestOut.data(), (size_t)bestNp); deliver(bestOut.data(), (size_t)bestNp, (double)bestNp * 0.0000774); if (jobEpoch == epoch) tsFlow = 6; }
         // back to the usual equalisers when all echoes together are 15 dB down
         if (bestSt.rsFailed == 0 && echo.mild()) echoMild++; else echoMild = 0;
         std::lock_guard<std::mutex> lk(dmu);
+        if (jobEpoch != epoch) return true;
         decOut.fields++;
         decOut.rsClean += bestSt.rsClean; decOut.rsCorrected += bestSt.rsCorrected; decOut.rsFailed += bestSt.rsFailed; decOut.segments += bestSt.segments;
         decOut.snr = snrAvg; decOut.dataSnr = dataSnrAvg; decOut.segErr = segErr;
@@ -1850,6 +1868,7 @@ struct Core {
     }
 
     void runJob(const Job& job) {
+        jobEpoch = job.epoch;
         const double tD0 = now();
         struct Timer { double& acc; double t0; ~Timer() { acc += now() - t0; } } timer{tDec, tD0};
         const int64_t f0 = job.f0;
@@ -1999,6 +2018,7 @@ struct Core {
         if (trained) measureData();
         auto publishDec = [&](bool ok, const FieldStats* st) {
             std::lock_guard<std::mutex> lk(dmu);
+            if (jobEpoch != epoch) return;
             decOut.fields++;
             if (st) { decOut.rsClean += st->rsClean; decOut.rsCorrected += st->rsCorrected; decOut.rsFailed += st->rsFailed; decOut.segments += st->segments; }
             decOut.snr = snrAvg; decOut.dataSnr = dataSnrAvg; decOut.segErr = segErr;
@@ -2134,7 +2154,7 @@ struct Core {
             const double secs = (double)np * 0.0000774;   // one packet per data segment: 832 symbols / 10.76 MHz
             mh.feed(out.data(), (size_t)np);
             deliver(out.data(), (size_t)np, secs);
-            tsFlow = 6;
+            if (jobEpoch == epoch) tsFlow = 6;
         } else if (tsFlow > 0) tsFlow--;
         publishDec(true, &st);
     }
