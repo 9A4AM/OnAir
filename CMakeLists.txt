@@ -4871,8 +4871,9 @@ if(DECT2_BUILD_TESTS)
   # their work by the clock: 408-502 ms and 2.9x real time beside three tests (runs 52396680540, 52410510593), 202 ms and 3.8x beside fewer.
   # webapp: beside three heavy tests on Windows ordinary threads wake up to 1.3 s late, those of the sample path 2 ms (run 52424659224), and a
   # status request ran past its 4 s (run 52410510593); beside lighter ones all 410 modes answer. protolab_sweep: one analysis took 23.9 s of
-  # its 20 s beside other tests (run 52424663022)
-  foreach(_t sonde_all_rf hfdl_speed specan_stepped spectran specx_idmatrix_quick adsb_rx webapp protolab_sweep)
+  # its 20 s beside other tests (run 52424663022). kaal_synth counts the reports it sees while the signal plays as fast as it is taken: 13 and
+  # 16 of its 20 beside three tests on Windows, every frame good (same run)
+  foreach(_t sonde_all_rf hfdl_speed specan_stepped spectran specx_idmatrix_quick adsb_rx webapp protolab_sweep kaal_synth)
     if(TEST ${_t})
       set_property(TEST ${_t} APPEND PROPERTY LABELS timing)
     endif()
