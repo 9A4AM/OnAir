@@ -4871,9 +4871,8 @@ if(DECT2_BUILD_TESTS)
   # their work by the clock: 408-502 ms and 2.9x real time beside three tests (runs 52396680540, 52410510593), 202 ms and 3.8x beside fewer.
   # webapp: beside three heavy tests on Windows ordinary threads wake up to 1.3 s late, those of the sample path 2 ms (run 52424659224), and a
   # status request ran past its 4 s (run 52410510593); beside lighter ones all 410 modes answer. protolab_sweep: one analysis took 23.9 s of
-  # its 20 s beside other tests (run 52424663022). kaal_synth counts the reports it sees while the signal plays as fast as it is taken: 13 and
-  # 16 of its 20 beside three tests on Windows, every frame good (same run)
-  foreach(_t sonde_all_rf hfdl_speed specan_stepped spectran specx_idmatrix_quick adsb_rx webapp protolab_sweep kaal_synth)
+  # its 20 s beside other tests (run 52424663022)
+  foreach(_t sonde_all_rf hfdl_speed specan_stepped spectran specx_idmatrix_quick adsb_rx webapp protolab_sweep)
     if(TEST ${_t})
       set_property(TEST ${_t} APPEND PROPERTY LABELS timing)
     endif()
@@ -5054,6 +5053,7 @@ if(DECT2_BUILD_TESTS)
       iridium_engine ais_engine pskdsp_engine
       inmc_engine     # its lock must come within 14 s of signal: played flat out it gets a report only every 4 s of signal (failed at 15.0 s, run 51221713410)
       eczas_engine    # its test signal carries the computer's clock; the test turns pacing off itself (noPace) for the recordings after it
+      kaal_synth      # it wants more than 20 reports: played flat out its 20 s of signal are over in 1.5 s, with 13 to 18 of them (run 52435613225)
       marine_engine dvbc_engine)   # played faster, the macOS runners fall behind and drop reports and packets (they pass at real time, as in 5.3)
   get_property(_onair_tests DIRECTORY PROPERTY TESTS)
   foreach(_t ${_onair_tests})
