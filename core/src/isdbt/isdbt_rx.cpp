@@ -122,6 +122,8 @@ struct IsdbtReceiver::Impl {
         wantTsb = 0; tried3 = false;
         buf.clear(); base = 0; resampler.reset();
         mixCand = {{0.0, false}, {0.0, true}}; candIdx = 0; mirror = false; setMix(0); estDone = false; estBuf.clear(); estPow.clear(); estBlocks = 0; estTries = 0; searchedSince = 0;
+        std::lock_guard<std::mutex> lk(mu);
+        tel = RxTelemetry();   // nothing to report until new samples come: the last report is the old channel's (the numbers go on)
     }
 
     // ------------------------------------------------------------------ the channel's place in the input band

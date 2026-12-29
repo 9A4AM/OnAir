@@ -1764,6 +1764,7 @@ DvbtReceiver::~DvbtReceiver() = default;
 void DvbtReceiver::configure(double inputRateHz, double bandwidthMhz) {
     Impl& I = *p_;
     I.reset();
+    { std::lock_guard<std::mutex> lk(I.mu); I.tel = RxTelemetry(); }   // nothing to report until new samples come: the last report is the old channel's (the numbers go on)
     I.inRate = inputRateHz; I.bwMhz = bandwidthMhz;
     I.fn = nativeRateHz(bandwidthMhz);
     I.mixer.set(0, inputRateHz);
