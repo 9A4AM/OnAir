@@ -29,6 +29,7 @@
 - **Scan**: a carrier without a programme is no longer listed as an ATSC station, the name of the network is no longer missing, a radio that is unplugged ends the scan with a message, and a scan you stop early keeps the names it knew before.
 - **Mac with Homebrew's SoapySDR modules**: the module that comes with OnAir (SoapyRemote) and the ones in your own module folder are loaded again.
 - **Small windows:** buttons and boxes that ran off the edge of the side panel or of a result tab move to the next line, in about 50 modes. In a narrow window the list of carriers scrolls sideways, so its Listen buttons can be reached. Eleven windows no longer have an empty strip at the top.
+- **Inmarsat, all carriers**: two voice calls at the same time, far apart in frequency, could close OnAir with an error. It was rare and depended on the moment.
 - **HackRF pulled out while running**: OnAir no longer closes with an error; it says that the radio is gone.
 - **The gain changes while you drag its slider**, not only when you let go.
 - **The waterfall keeps its colours when you resize or zoom the window.** The noise used to get brighter or darker with the size.
